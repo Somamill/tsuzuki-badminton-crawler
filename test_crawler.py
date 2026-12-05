@@ -1,5 +1,5 @@
-from datetime import date
 import unittest
+from datetime import date
 
 from crawler import lottery_windows, nexres_slots, slot, sports_slots
 

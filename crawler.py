@@ -1,10 +1,10 @@
 """Report public badminton and volleyball court availability in Tsuzuki-ku."""
 import argparse
+import json
+import re
 from calendar import monthrange
 from datetime import date, datetime, timedelta
-import json
 from pathlib import Path
-import re
 from time import sleep
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -28,6 +28,18 @@ BOOKING_PAGES = {
     "international-pool": CITY,
 }
 NAMES = {"badminton": "Badminton", "volleyball": "Volleyball"}
+NOTICE_PAGES = {
+    "kitayamata": KORYU + "kitayamata/",
+    "nakamachidai": KORYU + "nakamachidai/",
+    "nakagawa-nishi": KORYU + "nakagawanishi/",
+    "tsuzuki": "https://www.yokohamashakyo.jp/tsuzuki-c/",
+}
+NOTICE_PATTERN = r"抽選|予約|一般開放|個人利用|休館|体育室|利用中止"
+
+
+class ManualSource(Exception):
+    """The automated request is excluded or robots rules could not be read."""
+
 
 # Volleyball in a subdivided district gym is shown only when every section is free.
 VENUES = {
@@ -181,13 +193,18 @@ def obey_robots(cache, url):
             with urlopen(origin + "/robots.txt", timeout=8) as response:
                 rules.parse(response.read(256_000).decode("utf-8-sig", "replace").splitlines())
         except HTTPError as exc:
-            if exc.code not in {404, 410}:
-                raise ValueError(f"robots.txt returned HTTP {exc.code}") from exc
-            rules.allow_all = True
-        cache[origin] = rules
+            if exc.code in {401, 403}:
+                cache[origin] = f"robots.txt returned HTTP {exc.code}"
+            elif exc.code in {404, 410}:
+                rules.allow_all = True
+            else:
+                raise
+        cache.setdefault(origin, rules)
     rules = cache[origin]
+    if isinstance(rules, str):
+        raise ManualSource(rules)
     if not rules.can_fetch(AGENT, url):
-        raise ValueError("Source excludes this page in robots.txt")
+        raise ManualSource("Source excludes automated requests to this page in robots.txt")
     sleep(max(1, rules.crawl_delay(AGENT) or 0))
 
 
@@ -206,10 +223,13 @@ def links(page, pattern):
 
 
 def scan(browser, venue_id, today, days, robots):
+    from playwright.sync_api import Error as PlaywrightError
+
     name, adapter, source, guide, phone, volleyball = VENUES[venue_id]
     result = {"venue": venue_id, "name": name, "source": source, "guide": guide,
               "phone": phone, "coverage": adapter, "dates_checked": [], "courts": [],
-              "slots": [], "links": [], "errors": [], "volleyball_confirmed": volleyball}
+              "slots": [], "links": [], "errors": [], "source_status": "checked",
+              "volleyball_confirmed": volleyball}
     page = browser.new_page(user_agent=f"Mozilla/5.0 (compatible; {AGENT}/1.0)",
                             viewport={"width": 1400, "height": 900})
     page.set_default_timeout(12000)
@@ -231,7 +251,7 @@ def scan(browser, venue_id, today, days, robots):
                     result["courts"], slots = nexres_slots(page.evaluate(GRID_SCRIPT), date, volleyball)
                     result["slots"].extend(slots)
                     result["dates_checked"].append(date.isoformat())
-                except Exception as exc:
+                except (OSError, ValueError, PlaywrightError) as exc:
                     result["errors"].append({"date": date.isoformat(), "message": str(exc)})
         elif adapter == "sports":
             result["courts"] = ["第1体育室", "第2体育室"]
@@ -252,7 +272,20 @@ def scan(browser, venue_id, today, days, robots):
             result["courts"] = ["サブアリーナ（バドミントン3面／バレーボール1面）"]
             result["links"] = [{"label": "Gruppenbuchung im städtischen Portal", "url": CITY}]
             result["note"] = "Reguläres Badminton-Einzelspiel freitags 13:40–15:40 liegt außerhalb des Filters."
-    except Exception as exc:
+    except ManualSource as exc:
+        result["source_status"] = "manual_check_required"
+        result["source_note"] = str(exc)
+        notice = NOTICE_PAGES.get(venue_id)
+        if notice:
+            try:
+                visit(page, notice, robots)
+                result["links"].extend(links(page, NOTICE_PATTERN))
+            except ManualSource:
+                result["links"].append({"label": "Offizielle Aushänge", "url": notice})
+            except (OSError, ValueError, PlaywrightError) as notice_error:
+                result["errors"].append({"message": str(notice_error)})
+    except (OSError, ValueError, PlaywrightError) as exc:
+        result["source_status"] = "error"
         result["errors"].append({"message": str(exc)})
     finally:
         page.close()
@@ -296,6 +329,8 @@ def markdown(report):
         lines += [f"## {venue['name']}", "",
                   f"[Quelle]({venue['source']}) · [Nutzungsregeln]({venue['guide']}) · {venue['phone']}",
                   "", coverage[venue["coverage"]], ""]
+        if venue["source_status"] == "manual_check_required":
+            lines += ["Live-Belegung im Browser prüfen. Die Quelle war für den automatischen Abruf nicht zugänglich.", ""]
         if venue.get("booking_url"):
             lines += [f"[Zum Buchungsportal]({venue['booking_url']})", ""]
         if venue.get("note"):
@@ -356,9 +391,10 @@ def main():
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (args.output / "availability.md").write_text(markdown(report), encoding="utf-8")
     for venue in venues:
-        print(f"{venue['venue']}: {len(venue['slots'])} matches, {len(venue['errors'])} errors")
+        print(f"{venue['venue']}: {venue['source_status']}, {len(venue['slots'])} matches, "
+              f"{len(venue['errors'])} errors")
         for error in venue["errors"]:
-            print(f"  {error.get('date', 'source')}: {error['message'].splitlines()[0]}")
+            print(f"  {error.get('date', 'source')}: {error['message'].splitlines()[0] if error['message'] else 'Unknown error'}")
     return int(any(venue["errors"] for venue in venues))
 
 

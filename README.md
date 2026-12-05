@@ -46,4 +46,14 @@ Der Workflow **Scan Tsuzuki courts** prüft kurzfristige Belegungspläne für he
 | [Okuma](https://www.tsuzuki-koryu.org/okumasp/use_guide/) | Gruppenantrag persönlich bis zum 15. des Vormonats. | Aktuelle Regelung in den Aushängen des Betreibers. |
 | [Yokohama International Pool](https://yokohama-sport.jp/waterarena/subarena/) | Städtisches Portal für Gruppenbuchungen. | Im städtischen Portal prüfen. |
 
-Zeiten in JST. Der Nutzer meldet sich zur Lotterie im Buchungsportal an. Der regelmäßige Crawler verwendet öffentliche Belegungspläne.
+Zeiten in JST. Der Nutzer meldet sich zur Lotterie im Buchungsportal an. Der regelmäßige Crawler verwendet öffentliche Belegungspläne, soweit deren Betreiber automatisierte Abrufe erlauben. NexRes schließt derzeit automatische Kalenderabrufe aus. Das Sportportal lieferte der GitHub-Umgebung für die Crawler-Regeln HTTP 403. Der Bericht zeigt dann den direkten Link zur manuellen Prüfung und veröffentlicht verfügbare Aushänge auf den Betreiberseiten. Ein fehlender automatischer Zugriff ist kein Hinweis auf ausgebuchte Plätze.
+
+## Projektprüfungen
+
+Der Runner nutzt aktuelle Versionen von GitHub Checkout, Setup Python und Upload Artifact. Ruff prüft Python-Code bei Änderungen auf main. Lokal lassen sich die Prüfungen mit folgenden Befehlen ausführen:
+
+    ruff check .
+    actionlint
+    python -m unittest -v
+
+Die Quellenprüfung respektiert robots.txt. Ein externer Änderungsmonitor würde an denselben Quellengrenzen arbeiten. Konten und Zugangsdaten bleiben im Browser.
