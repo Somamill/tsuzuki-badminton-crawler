@@ -57,3 +57,8 @@ Der Runner nutzt aktuelle Versionen von GitHub Checkout, Setup Python und Upload
     python -m unittest -v
 
 Die Quellenprüfung respektiert robots.txt. Ein externer Änderungsmonitor würde an denselben Quellengrenzen arbeiten. Konten und Zugangsdaten bleiben im Browser.
+
+
+## Meldungen bei neuen Freigaben
+
+Der Workflow vergleicht bestätigte Spielzeiten pro Halle und Datum mit dem vorherigen erfolgreichen Abruf dieses Datums. Er nutzt den ersten Abruf als Ausgangspunkt. Erst eine neu freigewordene Zeit löst eine Meldung unter [Court alerts](https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2) aus. Bei Ausfällen bleibt der letzte bekannte Stand erhalten. Allgemeine Einzelspielzeiten und manuell zu prüfende Quellen lösen keine Freiplatzmeldung aus.

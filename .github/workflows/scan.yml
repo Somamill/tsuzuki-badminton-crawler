@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [crawler.py, pyproject.toml, requirements.txt, .github/workflows/scan.yml, test_crawler.py]
+    paths: [crawler.py, alerts.py, test_alerts.py, pyproject.toml, requirements.txt, .github/workflows/scan.yml, test_crawler.py]
   schedule:
     # Short-notice scan every 30 minutes, 09:07–20:37 JST.
     - cron: '7,37 0-11 * * *'
@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: court-scan
@@ -59,6 +60,36 @@ jobs:
           else
             python crawler.py --days 2
           fi
+      - name: Restore availability history
+        if: always() && hashFiles('reports/availability.json') != ''
+        uses: actions/cache/restore@v5
+        with:
+          path: .court-state
+          key: court-availability-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: court-availability-v1-
+      - name: Publish newly available courts
+        id: alerts
+        if: always() && hashFiles('reports/availability.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python alerts.py reports/availability.json .court-state/slots.json reports/alert.md \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ -s reports/alert.md ]]; then
+            marker="<!-- tsuzuki-court-alert:$GITHUB_RUN_ID -->"
+            existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/2/comments" --jq '.[].body')"
+            if [[ "$existing" != *"$marker"* ]]; then
+              gh issue comment 2 --repo "$GITHUB_REPOSITORY" --body-file reports/alert.md
+            fi
+          fi
+      - name: Save availability history
+        if: always() && steps.alerts.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: .court-state
+          key: court-availability-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Add report to run summary
         if: always()
         run: |
