@@ -1,0 +1,322 @@
+"""Report public badminton and volleyball court availability in Tsuzuki-ku."""
+import argparse
+from datetime import datetime, timedelta
+import json
+from pathlib import Path
+import re
+from time import sleep
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+from urllib.robotparser import RobotFileParser
+from zoneinfo import ZoneInfo
+
+JST = ZoneInfo("Asia/Tokyo")
+AGENT = "TsuzukiCourtCrawler"
+NEXRES = "/nexres/KR/KSR0100/index.php?mokuteki="
+KORYU = "https://www.tsuzuki-koryu.org/"
+SPORT = "https://yokohama-sport.jp/tsuzuki-sc-ysa/"
+POOL = "https://yokohama-sport.jp/waterarena/"
+CITY = "https://www.shisetsu.city.yokohama.lg.jp/user/Home"
+BOOKING_PAGES = {
+    "kitayamata": "https://portal.tsuzukikoryu-nexres.com/",
+    "nakamachidai": "https://portal.tsuzukikoryu-nexres.com/",
+    "nakagawa-nishi": "https://portal.tsuzukikoryu-nexres.com/",
+    "tsuzuki": "https://portal.tsuzukicenter-nexres.com/",
+    "tsuzuki-sports": CITY,
+    "international-pool": CITY,
+}
+NAMES = {"badminton": "Badminton", "volleyball": "Volleyball"}
+
+# Volleyball in a subdivided district gym is shown only when every section is free.
+VENUES = {
+    "kitayamata": ("北山田地区センター", "nexres", "https://tsuzukikoryu-nexres.com" + NEXRES + "03",
+                   KORYU + "kitayamata/use_guide/", "045-593-8200", True),
+    "nakamachidai": ("仲町台地区センター", "nexres", "https://tsuzukikoryu-nexres.com" + NEXRES + "02",
+                    KORYU + "nakamachidai/use_guide/", "045-943-9191", True),
+    "nakagawa-nishi": ("中川西地区センター", "nexres", "https://tsuzukikoryu-nexres.com" + NEXRES + "01",
+                       KORYU + "nakagawanishi/use_guide/", "045-912-6973", True),
+    "tsuzuki": ("都筑地区センター", "nexres", "https://tsuzukicenter-nexres.com" + NEXRES + "01",
+                "https://www.yokohamashakyo.jp/tsuzuki-c/floor/", "045-941-8380", True),
+    "higashiyamada": ("東山田スポーツ会館", "notices", KORYU + "higashiyamatasp/",
+                     KORYU + "higashiyamatasp/use_guide/", "045-593-4682", True),
+    "okuma": ("大熊スポーツ会館", "notices", KORYU + "okumasp/",
+              KORYU + "okumasp/use_guide/", "045-941-9880", True),
+    "tsuzuki-sports": ("都筑スポーツセンター", "sports", SPORT + "pickup/5380/",
+                       SPORT + "userguide/", "045-941-2997", True),
+    "international-pool": ("横浜国際プール サブアリーナ", "pool", POOL + "subarena/",
+                           POOL + "personal/", "045-592-0453", True),
+}
+
+GRID_SCRIPT = r"""() => {
+    const table = document.querySelector('table.table_result.pc[summary="検索結果"]');
+    return [...(table?.rows || [])].map((row, i) => [...row.cells].map((cell, j) => {
+        const text = cell.textContent.trim();
+        let value = 'unknown';
+        if (!i || !j) value = text.replace(/\s+/g, ' ');
+        else if (/個人利用|一般開放/.test(text)) value = 'individual_session';
+        else if (/使用不可|休館|利用中止/.test(text)) value = 'closed';
+        else if (cell.classList.contains('vacant') && /^[〇○◯]$/.test(text)) value = 'available';
+        else if (/^[－―—×✕]$/.test(text)) value = 'unavailable';
+        else if (cell.classList.contains('occupied')) value = 'booked';
+        return [value, cell.colSpan, cell.rowSpan];
+    }));
+}"""
+SPORT_SCRIPT = """() => [...document.querySelectorAll('main h3, article h3, main table, article table')]
+    .map(node => node.matches('h3') ? node.textContent.trim() :
+        [...node.rows].map(row => [...row.cells].map(cell => cell.textContent.trim())))"""
+LINK_SCRIPT = r"""() => [...document.querySelectorAll('a[href]')]
+    .map(a => [a.textContent.trim().replace(/\s+/g, ' '), a.href])
+    .filter(([text, url]) => text && url.startsWith('https://'))"""
+SPORT_TIMES = [("07:30", "09:00"), ("09:00", "11:00"), ("11:00", "13:00"),
+               ("13:00", "15:00"), ("15:00", "17:00"), ("17:00", "19:00"),
+               ("19:00", "21:00")]
+
+
+def clock(minutes):
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def slot(date, unit, start, end, status, sport="badminton"):
+    if date.weekday() < 5 and start < "18:00":
+        return None
+    return {"date": date.isoformat(), "start": start, "end": end,
+            "unit": unit, "sport": sport, "status": status}
+
+
+def nexres_slots(rows, date, volleyball):
+    if not rows or not rows[0] or "開始時間" not in rows[0][0][0] or len(rows[0]) < 2:
+        raise ValueError("NexRes calendar header missing")
+    hours = rows[0][1:]
+    first_hour = int(hours[0][0])
+    if hours != [[str(first_hour + index), 2, 1] for index in range(len(hours))]:
+        raise ValueError("Unexpected NexRes time scale")
+
+    grid = {}
+    courts = {}
+    width = len(hours) * 2
+    for row_index, row in enumerate(rows[1:]):
+        if not row:
+            continue
+        column = 0
+        for state, colspan, rowspan in row[1:]:
+            while (row_index, column) in grid:
+                column += 1
+            span = (column, column + colspan, state)
+            for offset in range(colspan):
+                for below in range(rowspan):
+                    key = (row_index + below, column + offset)
+                    if key in grid or key[1] >= width:
+                        raise ValueError("Overlapping or out-of-range NexRes cells")
+                    grid[key] = span
+            column += colspan
+        if row[0][0].startswith("体育室"):
+            courts[row[0][0]] = {grid[(row_index, index)] for index in range(width)
+                                  if (row_index, index) in grid}
+    if len(courts) != 3:
+        raise ValueError(f"Expected three gym sections, found {len(courts)}")
+
+    def make(unit, span, sport="badminton"):
+        start, end, state = span
+        return slot(date, unit, clock(first_hour * 60 + start * 30),
+                    clock(first_hour * 60 + end * 30), state, sport)
+
+    playable = {"available", "individual_session"}
+    results = [make(unit, span) for unit, spans in courts.items()
+               for span in sorted(spans) if span[2] in playable]
+    if volleyball:
+        shared = set.intersection(*courts.values())
+        results.extend(make("体育室全面", span, "volleyball")
+                       for span in sorted(shared) if span[2] == "available")
+    return list(courts), [record for record in results if record]
+
+
+def sports_slots(items, today, days):
+    day = None
+    found = set()
+    results = []
+    half = 0
+    for item in items:
+        if isinstance(item, str):
+            match = re.search(r"(\d{1,2})月(\d{1,2})日", item)
+            day = next((date for date in (today + timedelta(days=i) for i in range(min(days, 2)))
+                        if match and (date.month, date.day) == tuple(map(int, match.groups()))), None)
+            half = 0
+            continue
+        if day is None:
+            continue
+        for row in item:
+            if not row:
+                continue
+            label = re.sub(r"\s+", "", row[0])
+            if label.startswith("第1体育室"):
+                half += 1
+                unit = f"第1体育室（半面 {half}）"
+            elif label == "第2体育室":
+                unit = label
+            else:
+                continue
+            times = [tuple(time.zfill(5) for time in re.findall(r"\d{1,2}:\d{2}", cell))
+                     for cell in item[0][1:]]
+            if not times or any(len(pair) != 2 for pair in times):
+                times = SPORT_TIMES
+            if len(row) != len(times) + 1:
+                raise ValueError("Unexpected Sports Center time columns")
+            found.add(day)
+            for (start, end), mark in zip(times, row[1:]):
+                if mark in {"〇", "○", "◯"}:
+                    results.extend(slot(day, unit, start, end, "available", sport) for sport in NAMES)
+    if not found:
+        raise ValueError("No Sports Center table dated today or tomorrow")
+    return sorted(found), [record for record in results if record]
+
+
+def obey_robots(cache, url):
+    parts = urlsplit(url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    if origin not in cache:
+        rules = RobotFileParser()
+        try:
+            with urlopen(origin + "/robots.txt", timeout=8) as response:
+                rules.parse(response.read(256_000).decode("utf-8-sig", "replace").splitlines())
+        except HTTPError as exc:
+            if exc.code not in {404, 410}:
+                raise ValueError(f"robots.txt returned HTTP {exc.code}") from exc
+            rules.allow_all = True
+        cache[origin] = rules
+    rules = cache[origin]
+    if not rules.can_fetch(AGENT, url):
+        raise ValueError("Source excludes this page in robots.txt")
+    sleep(max(1, rules.crawl_delay(AGENT) or 0))
+
+
+def visit(page, url, robots):
+    obey_robots(robots, url)
+    response = page.goto(url, wait_until="domcontentloaded")
+    if not response or not response.ok:
+        raise ValueError(f"HTTP {response.status if response else 'no response'}")
+    if urlsplit(page.url).hostname != urlsplit(url).hostname:
+        raise ValueError("Unexpected redirect to a different host")
+
+
+def links(page, pattern):
+    return [{"label": title, "url": url} for title, url in
+            dict.fromkeys(map(tuple, page.evaluate(LINK_SCRIPT))) if re.search(pattern, title)]
+
+
+def scan(browser, venue_id, today, days, robots):
+    name, adapter, source, guide, phone, volleyball = VENUES[venue_id]
+    result = {"venue": venue_id, "name": name, "source": source, "guide": guide,
+              "phone": phone, "coverage": adapter, "dates_checked": [], "courts": [],
+              "slots": [], "links": [], "errors": [], "volleyball_confirmed": volleyball}
+    page = browser.new_page(user_agent=f"Mozilla/5.0 (compatible; {AGENT}/1.0)",
+                            viewport={"width": 1400, "height": 900})
+    page.set_default_timeout(12000)
+    try:
+        visit(page, source, robots)
+        if adapter == "nexres":
+            for offset in range(days):
+                date = today + timedelta(days=offset)
+                try:
+                    field = page.locator("#datepicker")
+                    query = date.strftime("%Y/%m/%d")
+                    if field.input_value() != query:
+                        obey_robots(robots, source)
+                        field.fill(query)
+                        with page.expect_navigation(wait_until="domcontentloaded"):
+                            page.get_by_role("button", name="絞り込み", exact=True).click()
+                    if field.input_value() != query or query not in page.locator("body").inner_text():
+                        raise ValueError("Displayed date could not be verified")
+                    result["courts"], slots = nexres_slots(page.evaluate(GRID_SCRIPT), date, volleyball)
+                    result["slots"].extend(slots)
+                    result["dates_checked"].append(date.isoformat())
+                except Exception as exc:
+                    result["errors"].append({"date": date.isoformat(), "message": str(exc)})
+        elif adapter == "sports":
+            result["courts"] = ["第1体育室", "第2体育室"]
+            result["links"] = [{"label": "Städtisches Buchungsportal", "url": CITY}]
+            try:
+                checked, result["slots"] = sports_slots(page.evaluate(SPORT_SCRIPT), today, days)
+                result["dates_checked"] = [date.isoformat() for date in checked]
+            except ValueError as exc:
+                result["errors"].append({"message": str(exc)})
+            visit(page, guide, robots)
+            result["links"].extend(links(page, r"開放のご案内|Information on Court Availability"))
+        elif adapter == "notices":
+            result["courts"] = ["スポーツ室"]
+            result["links"] = links(page, r"抽選結果|一般開放|個人利用|空き予約|休館日")
+            visit(page, guide, robots)
+            result["links"].extend(links(page, r"一般開放時間|個人利用時間"))
+        else:
+            result["courts"] = ["サブアリーナ（バドミントン3面／バレーボール1面）"]
+            result["links"] = [{"label": "Gruppenbuchung im städtischen Portal", "url": CITY}]
+            result["note"] = "Reguläres Badminton-Einzelspiel freitags 13:40–15:40 liegt außerhalb des Filters."
+    except Exception as exc:
+        result["errors"].append({"message": str(exc)})
+    finally:
+        page.close()
+    result["booking_url"] = BOOKING_PAGES.get(venue_id)
+    result["slots"].sort(key=lambda entry: (entry["date"], entry["start"], entry["sport"], entry["unit"]))
+    return result
+
+
+def markdown(report):
+    coverage = {"nexres": "Öffentlicher Belegungsplan", "sports": "Gruppenbelegung für heute und morgen",
+                "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
+    lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
+             f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    for venue in report["venues"]:
+        lines += [f"## {venue['name']}", "",
+                  f"[Quelle]({venue['source']}) · [Nutzungsregeln]({venue['guide']}) · {venue['phone']}",
+                  "", coverage[venue["coverage"]], ""]
+        if venue.get("booking_url"):
+            lines += [f"[Zum Buchungsportal]({venue['booking_url']})", ""]
+        if venue.get("note"):
+            lines += [venue["note"], ""]
+        if venue["dates_checked"]:
+            lines += ["Geprüft: " + ", ".join(venue["dates_checked"]), ""]
+        if venue["slots"]:
+            lines += ["| Datum | Zeit (JST) | Sport | Hallenteil | Status |", "|---|---|---|---|---|"]
+            for entry in venue["slots"]:
+                status = ("Laut Belegungsplan frei" if entry["status"] == "available"
+                          else "Einzelspielzeit · Sportart und Platz bestätigen")
+                lines.append(f"| {entry['date']} | {entry['start']}–{entry['end']} | "
+                             f"{NAMES[entry['sport']]} | {entry['unit']} | {status} |")
+            lines.append("")
+        elif venue["dates_checked"]:
+            lines += ["Keine passenden Zeiten in den geprüften Belegungsplänen ausgewiesen.", ""]
+        if venue["errors"]:
+            lines += [f"Abruf unvollständig ({len(venue['errors'])} Fehler). Details im JSON-Bericht.", ""]
+        lines.extend(f"- [{link['label']}]({link['url']})" for link in venue["links"])
+        lines.append("")
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--days", type=int, choices=range(1, 15), default=7, metavar="1–14")
+    parser.add_argument("--venue", choices=VENUES, action="append")
+    parser.add_argument("--output", type=Path, default=Path("reports"))
+    args = parser.parse_args()
+
+    from playwright.sync_api import sync_playwright
+
+    now = datetime.now(JST)
+    robots = {}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        venues = [scan(browser, venue, now.date(), args.days, robots)
+                  for venue in dict.fromkeys(args.venue or VENUES)]
+        browser.close()
+    report = {"checked_at_jst": now.isoformat(timespec="seconds"), "days": args.days, "venues": venues}
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "availability.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (args.output / "availability.md").write_text(markdown(report), encoding="utf-8")
+    for venue in venues:
+        print(f"{venue['venue']}: {len(venue['slots'])} matches, {len(venue['errors'])} errors")
+    return int(any(venue["errors"] for venue in venues))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,40 @@
+name: Scan Tsuzuki courts
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 10:25 and 18:25 JST
+    - cron: '25 1,9 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: court-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest -v
+      - run: python crawler.py
+      - name: Add report to run summary
+        if: always()
+        run: |
+          if [ -f reports/availability.md ]; then
+            cat reports/availability.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tsuzuki-court-availability
+          path: reports/
+          retention-days: 14
