@@ -1,7 +1,7 @@
 from datetime import date
 import unittest
 
-from crawler import nexres_slots, slot, sports_slots
+from crawler import lottery_windows, nexres_slots, slot, sports_slots
 
 
 class CourtAvailabilityTests(unittest.TestCase):
@@ -27,6 +27,12 @@ class CourtAvailabilityTests(unittest.TestCase):
         _, slots = nexres_slots(rows, date(2026, 12, 4), True)
         self.assertEqual({x["start"] for x in slots}, {"18:00"})
         self.assertEqual([x["unit"] for x in slots if x["sport"] == "volleyball"], ["体育室全面"])
+
+    def test_lottery_targets_two_months_ahead_across_year_end(self):
+        association, district, sports = lottery_windows(date(2026, 12, 5))
+        self.assertEqual({entry["target_month"] for entry in (association, district, sports)}, {"2027-02"})
+        self.assertEqual((association["opens"], association["closes"]), ("2026-12-01", "2026-12-10"))
+        self.assertEqual((sports["opens"], sports["closes"]), ("2026-12-15", "2026-12-31"))
 
     def test_sports_table_excludes_other_rooms_and_stale_days(self):
         items = ["12月5日（土）の空き状況", [

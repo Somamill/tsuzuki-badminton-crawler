@@ -2,6 +2,9 @@ name: Scan Tsuzuki courts
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [crawler.py, requirements.txt, .github/workflows/scan.yml, test_crawler.py]
   schedule:
     # Short-notice scan every 30 minutes, 09:07–20:37 JST.
     - cron: '7,37 0-11 * * *'
@@ -35,7 +38,7 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         shell: bash
         run: |
-          if [[ "$TRIGGER" == "workflow_dispatch" || "$SCHEDULE" == "19 0 * * *" ]]; then
+          if [[ "$TRIGGER" != "schedule" || "$SCHEDULE" == "19 0 * * *" ]]; then
             python crawler.py --days 7
           elif [[ "$SCHEDULE" == "2,12,22 1 15 * *" ]]; then
             release_date=$(TZ=Asia/Tokyo date -d "$(TZ=Asia/Tokyo date +%Y-%m-15) +2 months" +%Y-%m-01)

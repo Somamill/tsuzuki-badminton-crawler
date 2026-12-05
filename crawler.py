@@ -1,5 +1,6 @@
 """Report public badminton and volleyball court availability in Tsuzuki-ku."""
 import argparse
+from calendar import monthrange
 from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
@@ -260,11 +261,37 @@ def scan(browser, venue_id, today, days, robots):
     return result
 
 
+def lottery_windows(today):
+    first_of_month = today.replace(day=1)
+    first_next = (first_of_month + timedelta(days=32)).replace(day=1)
+    first_later = (first_next + timedelta(days=32)).replace(day=1)
+    return [
+        {"portal": "Kitayamata / Nakamachidai / Nakagawa Nishi", "url": BOOKING_PAGES["kitayamata"],
+         "opens": first_of_month.isoformat(), "closes": today.replace(day=10).isoformat(),
+         "target_month": first_later.strftime("%Y-%m"), "maximum": "Bis zu 4 Blöcke je Halle"},
+        {"portal": "Tsuzuki-Bezirkszentrum", "url": BOOKING_PAGES["tsuzuki"],
+         "opens": first_of_month.isoformat(), "closes": today.replace(day=10).isoformat(),
+         "target_month": first_later.strftime("%Y-%m"), "maximum": "Limit im Portal bestätigen"},
+        {"portal": "Tsuzuki Sports Center", "url": BOOKING_PAGES["tsuzuki-sports"],
+         "opens": today.replace(day=15).isoformat(),
+         "closes": today.replace(day=monthrange(today.year, today.month)[1]).isoformat(),
+         "target_month": first_later.strftime("%Y-%m"), "maximum": "Limit im Portal bestätigen"},
+    ]
+
+
 def markdown(report):
     coverage = {"nexres": "Öffentlicher Belegungsplan", "sports": "Gruppenbelegung für heute und morgen",
                 "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
     lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
              f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    if report.get("lottery_windows"):
+        lines += ["## Lotterieanmeldung in diesem Monat", "",
+                  "| Buchungsportal | Antrag möglich | Nutzungsmonat | Limit |",
+                  "|---|---|---|---|"]
+        for window in report["lottery_windows"]:
+            lines.append(f"| [{window['portal']}]({window['url']}) | {window['opens']}–"
+                         f"{window['closes']} | {window['target_month']} | {window['maximum']} |")
+        lines.append("")
     for venue in report["venues"]:
         lines += [f"## {venue['name']}", "",
                   f"[Quelle]({venue['source']}) · [Nutzungsregeln]({venue['guide']}) · {venue['phone']}",
@@ -323,12 +350,15 @@ def main():
     for venue in venues:
         venue["slots"] = future_slots(venue["slots"], now)
     report = {"start_date_jst": start.isoformat(), "checked_at_jst": now.isoformat(timespec="seconds"), "days": args.days, "venues": venues}
+    report["lottery_windows"] = lottery_windows(now.date())
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "availability.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (args.output / "availability.md").write_text(markdown(report), encoding="utf-8")
     for venue in venues:
         print(f"{venue['venue']}: {len(venue['slots'])} matches, {len(venue['errors'])} errors")
+        for error in venue["errors"]:
+            print(f"  {error.get('date', 'source')}: {error['message'].splitlines()[0]}")
     return int(any(venue["errors"] for venue in venues))
 
 
