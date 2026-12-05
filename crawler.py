@@ -271,7 +271,7 @@ def lottery_windows(today):
          "target_month": first_later.strftime("%Y-%m"), "maximum": "Bis zu 4 Blöcke je Halle"},
         {"portal": "Tsuzuki-Bezirkszentrum", "url": BOOKING_PAGES["tsuzuki"],
          "opens": first_of_month.isoformat(), "closes": today.replace(day=10).isoformat(),
-         "target_month": first_later.strftime("%Y-%m"), "maximum": "Limit im Portal bestätigen"},
+         "target_month": first_later.strftime("%Y-%m"), "maximum": "Bis zu 2 Blöcke"},
         {"portal": "Tsuzuki Sports Center", "url": BOOKING_PAGES["tsuzuki-sports"],
          "opens": today.replace(day=15).isoformat(),
          "closes": today.replace(day=monthrange(today.year, today.month)[1]).isoformat(),

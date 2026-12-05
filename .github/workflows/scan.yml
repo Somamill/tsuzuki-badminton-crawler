@@ -10,8 +10,8 @@ on:
     - cron: '7,37 0-11 * * *'
     # Seven-day scan shortly after venues open.
     - cron: '19 0 * * *'
-    # District-center release at 10:00 JST on the 15th.
-    - cron: '2,12,22 1 15 * *'
+    # The shared NexRes system releases on the 15th, Tsuzuki on the 16th.
+    - cron: '2,12,22 1 15,16 * *'
 
 permissions:
   contents: read
@@ -40,11 +40,16 @@ jobs:
         run: |
           if [[ "$TRIGGER" != "schedule" || "$SCHEDULE" == "19 0 * * *" ]]; then
             python crawler.py --days 7
-          elif [[ "$SCHEDULE" == "2,12,22 1 15 * *" ]]; then
+          elif [[ "$SCHEDULE" == "2,12,22 1 15,16 * *" ]]; then
             release_date=$(TZ=Asia/Tokyo date -d "$(TZ=Asia/Tokyo date +%Y-%m-15) +2 months" +%Y-%m-01)
+            if [[ "$(TZ=Asia/Tokyo date +%d)" == "15" ]]; then
+              venues=(--venue kitayamata --venue nakamachidai --venue nakagawa-nishi)
+            else
+              venues=(--venue tsuzuki)
+            fi
             python crawler.py --start-date "$release_date" \
               --days "$(TZ=Asia/Tokyo date -d "$release_date +1 month -1 day" +%-d)" \
-              --venue kitayamata --venue nakamachidai --venue nakagawa-nishi --venue tsuzuki
+              "${venues[@]}"
           else
             python crawler.py --days 2
           fi

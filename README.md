@@ -33,14 +33,14 @@ Die Berichte enthalten einen direkten Link zum jeweiligen Buchungsportal oder di
 
 ## GitHub Actions
 
-Der Workflow **Scan Tsuzuki courts** prüft kurzfristige Belegungspläne für heute und morgen zwischen 09:07 und 20:37 JST im Abstand von 30 Minuten. Um 09:19 JST und bei einem manuellen Start prüft er sieben Tage. Am 15. des Monats wird nach Beginn der Online-Freigabe um 10:02, 10:12 und 10:22 Uhr der freigegebene, übernächste Monat in den vier NexRes-Kalendern geprüft. GitHub kann geplante Starts verzögern. Der Bericht erscheint in der Workflow-Zusammenfassung. Beide Dateien stehen zusätzlich 14 Tage als Artefakt bereit.
+Der Workflow **Scan Tsuzuki courts** prüft kurzfristige Belegungspläne für heute und morgen zwischen 09:07 und 20:37 JST im Abstand von 30 Minuten. Um 09:19 JST und bei einem manuellen Start prüft er sieben Tage. Am 15. wird die Online-Freigabe für Kitayamata, Nakamachidai und Nakagawa Nishi geprüft, am 16. die Freigabe für Tsuzuki. Die drei Läufe starten jeweils um 10:02, 10:12 und 10:22 Uhr JST und prüfen den übernächsten Monat. GitHub kann geplante Starts verzögern. Der Bericht erscheint in der Workflow-Zusammenfassung. Beide Dateien stehen zusätzlich 14 Tage als Artefakt bereit.
 
 ## Vergabe und Lotterie
 
 | Einrichtung | Lotterie | Freie Termine nach der Auslosung |
 |---|---|---|
 | [Kitayamata, Nakamachidai, Nakagawa Nishi](https://www.tsuzuki-koryu.org/nakamachidai/use_guide/) | 1.–10. für den übernächsten Monat, bis zu vier Blöcke pro Halle und Monat | Am 15. ab 10:00 online und am Schalter, ab 13:00 telefonisch. Ab sechs Tagen vor Nutzung telefonisch oder am Schalter ab 10:00, am Nutzungstag ab 09:00. |
-| [Tsuzuki-Bezirkszentrum](https://portal.tsuzukicenter-nexres.com/) | 1.–10. des Monats für den übernächsten Monat. Ergebnis regelmäßig am 15. Beworbene Abweichungen auf dem Portal beachten. | Öffentlicher Belegungsplan, separates NexRes-Konto. |
+| [Tsuzuki-Bezirkszentrum](https://www.yokohamashakyo.jp/tsuzuki-c/riyou/tourok/) | 1.–10. für den übernächsten Monat, bis zu zwei Blöcke. Ergebnis am 15. ab 10:00. | Am 16. ab 10:00 online, am 17. telefonisch und am 18. am Schalter. Ab sechs Tagen vor Nutzung am Schalter oder telefonisch. Abweichungen werden im Portal angekündigt. |
 | [Tsuzuki Sports Center](https://yokohama-sport.jp/tsuzuki-sc-ysa/userguide/#dantai) | Vom 15. bis Monatsende zwei Monate vorher. Gewinn vom 3. bis 10. des Vormonats bestätigen. | Ab 11. des Vormonats um 07:00. Am Vortag und am Nutzungstag beim Sportzentrum anrufen. |
 | [Higashiyamada](https://www.tsuzuki-koryu.org/higashiyamatasp/use_guide/) | 1.–15. des Vormonats persönlich. Ergebnis am 20., mit abweichender Frist bei Ruhetagen. | Aushang und Telefon. Am Nutzungstag ab 09:00, für den Folgetag ab 12:00. |
 | [Okuma](https://www.tsuzuki-koryu.org/okumasp/use_guide/) | Gruppenantrag persönlich bis zum 15. des Vormonats. | Aktuelle Regelung in den Aushängen des Betreibers. |
