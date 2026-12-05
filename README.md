@@ -27,10 +27,23 @@ Python 3.10 oder neuer verwenden.
     python -m playwright install chromium
     python crawler.py --days 7
 
-Unter Linux installiert der Zusatz `--with-deps` bei Playwright bei Bedarf die Systembibliotheken für Chromium. Mit `--venue kitayamata --venue nakamachidai` können einzelne Einrichtungen ausgewählt werden. Der Zeitraum kann auf 1 bis 14 Tage eingestellt werden. Der Standard sind sieben Tage.
+Unter Linux installiert der Zusatz `--with-deps` bei Playwright bei Bedarf die Systembibliotheken für Chromium. Mit `--venue kitayamata --venue nakamachidai` können einzelne Einrichtungen ausgewählt werden. Der Zeitraum kann auf 1 bis 31 Tage eingestellt werden. Der Standard sind sieben Tage.
 
 Die Berichte enthalten einen direkten Link zum jeweiligen Buchungsportal oder die Telefonnummer der Halle. Der Markdown-Bericht und die JSON-Daten stehen im Verzeichnis `reports/`. Bei Teilfehlern bleiben die erfolgreichen Ergebnisse erhalten, und der Prozess endet mit einem Fehlerstatus. Mit `python -m unittest -v` lassen sich die Tests ausführen.
 
 ## GitHub Actions
 
-Der Workflow **Scan Tsuzuki courts** ist für 10:25 und 18:25 Uhr JST konfiguriert und lässt sich manuell starten. Der lesbare Bericht erscheint in der Zusammenfassung des Laufs. Beide Dateien stehen zusätzlich 14 Tage als Artefakt bereit.
+Der Workflow **Scan Tsuzuki courts** prüft kurzfristige Belegungspläne für heute und morgen zwischen 09:07 und 20:37 JST im Abstand von 30 Minuten. Um 09:19 JST und bei einem manuellen Start prüft er sieben Tage. Am 15. des Monats wird nach Beginn der Online-Freigabe um 10:02, 10:12 und 10:22 Uhr der freigegebene, übernächste Monat in den vier NexRes-Kalendern geprüft. GitHub kann geplante Starts verzögern. Der Bericht erscheint in der Workflow-Zusammenfassung. Beide Dateien stehen zusätzlich 14 Tage als Artefakt bereit.
+
+## Vergabe und Lotterie
+
+| Einrichtung | Lotterie | Freie Termine nach der Auslosung |
+|---|---|---|
+| [Kitayamata, Nakamachidai, Nakagawa Nishi](https://www.tsuzuki-koryu.org/nakamachidai/use_guide/) | 1.–10. für den übernächsten Monat, bis zu vier Blöcke pro Halle und Monat | Am 15. ab 10:00 online und am Schalter, ab 13:00 telefonisch. Ab sechs Tagen vor Nutzung telefonisch oder am Schalter ab 10:00, am Nutzungstag ab 09:00. |
+| [Tsuzuki-Bezirkszentrum](https://portal.tsuzukicenter-nexres.com/) | 1.–10. des Monats für den übernächsten Monat. Ergebnis regelmäßig am 15. Beworbene Abweichungen auf dem Portal beachten. | Öffentlicher Belegungsplan, separates NexRes-Konto. |
+| [Tsuzuki Sports Center](https://yokohama-sport.jp/tsuzuki-sc-ysa/userguide/#dantai) | Vom 15. bis Monatsende zwei Monate vorher. Gewinn vom 3. bis 10. des Vormonats bestätigen. | Ab 11. des Vormonats um 07:00. Am Vortag und am Nutzungstag beim Sportzentrum anrufen. |
+| [Higashiyamada](https://www.tsuzuki-koryu.org/higashiyamatasp/use_guide/) | 1.–15. des Vormonats persönlich. Ergebnis am 20., mit abweichender Frist bei Ruhetagen. | Aushang und Telefon. Am Nutzungstag ab 09:00, für den Folgetag ab 12:00. |
+| [Okuma](https://www.tsuzuki-koryu.org/okumasp/use_guide/) | Gruppenantrag persönlich bis zum 15. des Vormonats. | Aktuelle Regelung in den Aushängen des Betreibers. |
+| [Yokohama International Pool](https://yokohama-sport.jp/waterarena/subarena/) | Städtisches Portal für Gruppenbuchungen. | Im städtischen Portal prüfen. |
+
+Zeiten in JST. Der Nutzer meldet sich zur Lotterie im Buchungsportal an. Der regelmäßige Crawler verwendet öffentliche Belegungspläne.

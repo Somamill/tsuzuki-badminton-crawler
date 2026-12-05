@@ -1,6 +1,6 @@
 """Report public badminton and volleyball court availability in Tsuzuki-ku."""
 import argparse
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
 import re
@@ -292,9 +292,18 @@ def markdown(report):
     return "\n".join(lines)
 
 
+def future_slots(slots, now):
+    today = now.date().isoformat()
+    current_time = now.strftime("%H:%M")
+    return [entry for entry in slots
+            if entry["date"] > today or
+            (entry["date"] == today and entry["start"] >= current_time)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--days", type=int, choices=range(1, 15), default=7, metavar="1–14")
+    parser.add_argument("--days", type=int, choices=range(1, 32), default=7, metavar="1–31")
+    parser.add_argument("--start-date", type=date.fromisoformat, metavar="YYYY-MM-DD")
     parser.add_argument("--venue", choices=VENUES, action="append")
     parser.add_argument("--output", type=Path, default=Path("reports"))
     args = parser.parse_args()
@@ -302,13 +311,18 @@ def main():
     from playwright.sync_api import sync_playwright
 
     now = datetime.now(JST)
+    start = args.start_date or now.date()
+    if start < now.date():
+        parser.error("--start-date must be today or later in Japan")
     robots = {}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        venues = [scan(browser, venue, now.date(), args.days, robots)
+        venues = [scan(browser, venue, start, args.days, robots)
                   for venue in dict.fromkeys(args.venue or VENUES)]
         browser.close()
-    report = {"checked_at_jst": now.isoformat(timespec="seconds"), "days": args.days, "venues": venues}
+    for venue in venues:
+        venue["slots"] = future_slots(venue["slots"], now)
+    report = {"start_date_jst": start.isoformat(), "checked_at_jst": now.isoformat(timespec="seconds"), "days": args.days, "venues": venues}
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "availability.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
