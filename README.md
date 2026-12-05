@@ -1,39 +1,45 @@
-# Badminton und Volleyball in Tsuzuki-ku
+<p align="center">
+  <img src="docs/hero.svg" alt="Netzfreunde Tsuzuki — Badminton und Volleyball in Yokohama" width="1040">
+</p>
 
-Dieser Crawler prüft öffentliche Hallen in Yokohamas Bezirk 都筑区. Er zeigt Montag bis Freitag ausschließlich Buchungsblöcke mit Start um 18:00 Uhr oder später sowie Samstag und Sonntag alle Zeiten. Alle Angaben gelten in Japan Standard Time (JST).
+<p align="center">
+  <a href="https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml"><img alt="Status des Hallenscans" src="https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml/badge.svg"></a>
+</p>
 
-| Einrichtung | Was geprüft wird |
-|---|---|
-| [Kitayamata 北山田地区センター](https://www.tsuzuki-koryu.org/kitayamata/) | Drei Hallendrittel im NexRes-Belegungsplan |
-| [Nakamachidai 仲町台地区センター](https://www.tsuzuki-koryu.org/nakamachidai/) | Drei Hallendrittel im NexRes-Belegungsplan |
-| [Nakagawa Nishi 中川西地区センター](https://www.tsuzuki-koryu.org/nakagawanishi/) | Drei Hallendrittel im NexRes-Belegungsplan |
-| [Tsuzuki 都筑地区センター](https://www.yokohamashakyo.jp/tsuzuki-c/) | Drei Hallendrittel im NexRes-Belegungsplan. Die Halle liegt im selben Gebäude wie つづき緑寿荘. |
-| [Tsuzuki Sports Center 都筑スポーツセンター](https://yokohama-sport.jp/tsuzuki-sc-ysa/pickup/5380/) | Gruppenbelegung für heute und morgen in Halle 1 und 2. Der Bericht verlinkt die Zeitpläne für Einzelspiel. |
-| [Higashiyamada 東山田スポーツ会館](https://www.tsuzuki-koryu.org/higashiyamatasp/) | Öffentliche Aushänge und Nutzungszeiten. Aktuelle freie Zeiten telefonisch. |
-| [Okuma 大熊スポーツ会館](https://www.tsuzuki-koryu.org/okumasp/) | Öffentliche Aushänge und Nutzungszeiten. Aktuelle freie Zeiten beim Betreiber prüfen. |
-| [Yokohama International Pool 横浜国際プール](https://yokohama-sport.jp/waterarena/subarena/) | Drei Badmintonfelder und ein Volleyballfeld in der Sub-Arena. Der Bericht verlinkt das Buchungsportal für die aktuelle Belegung. |
+<p align="center">
+  <a href="https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml"><strong>Scanberichte</strong></a> ·
+  <a href="https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2"><strong>Neue Freigaben</strong></a> ·
+  <a href="#hallen-und-buchungsportale"><strong>Hallen und Portale</strong></a>
+</p>
 
-Für Volleyball in den vier Bezirkszentren zeigt der Bericht einen Termin, wenn alle drei Hallendrittel für denselben Block frei ausgewiesen werden. Das ist ein konservativer Filter. Die zulässige Hallengröße und Gruppenvoraussetzungen stehen in den Nutzungsregeln des Betreibers. Allgemeine Einzelspielzeiten werden als solche angezeigt. Sportart und freie Plätze sind an der Rezeption zu bestätigen. Der Crawler speichert keine Gruppennamen und führt keine Buchungen durch.
+Der Hallenfinder für Badminton und Volleyball im Yokohamaer Bezirk **Tsuzuki-ku (都筑区)**. Er sammelt Belegungsdaten und Betreiberhinweise, sofern die Quellen automatisierte Abrufe erlauben.
 
-Der Abgleich mit dem [Einrichtungsverzeichnis von Tsuzuki-ku](https://www.city.yokohama.lg.jp/tsuzuki/kusei/shiteikanrisha/siteikanri-houkoku.html) erfasst die Hallen der Bezirkszentren und Sportvereinsheime. Für das [Tsuda-Bezirkszentrum](https://cgi.city.yokohama.lg.jp/shimin/chikucenter/center.php?d=c10500) ist kein Spielfeld belegt. [Schulhallen](https://www.city.yokohama.lg.jp/kurashi/kyodo-manabi/shogaigakushu/gakushu/kaiho/koutei.html) laufen über ein eigenes Programm und sind hier nicht auf Feldebene erfasst.
+| Wann | Welche Zeiten im Bericht erscheinen |
+| --- | --- |
+| Montag–Freitag | Buchungsblöcke mit Start ab **18:00 Uhr** |
+| Samstag und Sonntag | Alle veröffentlichten Blöcke |
 
-## Lokal starten
+Alle Zeiten sind in **Japan Standard Time (JST)**.
 
-Python 3.10 oder neuer verwenden.
+## Hallen und Buchungsportale
 
-    python3 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install -r requirements.txt
-    python -m playwright install chromium
-    python crawler.py --days 7
+| Halle | Wo du nachsiehst |
+| --- | --- |
+| [Kitayamata · 北山田地区センター](https://www.tsuzuki-koryu.org/kitayamata/) | [Gemeinsames NexRes-Portal](https://portal.tsuzukikoryu-nexres.com/) und Betreiberhinweise |
+| [Nakamachidai · 仲町台地区センター](https://www.tsuzuki-koryu.org/nakamachidai/) | [Gemeinsames NexRes-Portal](https://portal.tsuzukikoryu-nexres.com/) und Betreiberhinweise |
+| [Nakagawa Nishi · 中川西地区センター](https://www.tsuzuki-koryu.org/nakagawanishi/) | [Gemeinsames NexRes-Portal](https://portal.tsuzukikoryu-nexres.com/) und Betreiberhinweise |
+| [Tsuzuki · 都筑地区センター](https://www.yokohamashakyo.jp/tsuzuki-c/) | [Eigenes NexRes-Portal](https://portal.tsuzukicenter-nexres.com/) und Betreiberhinweise |
+| [Tsuzuki Sports Center · 都筑スポーツセンター](https://yokohama-sport.jp/tsuzuki-sc-ysa/pickup/5380/) | Kurzfristige Gruppenbelegung für Halle 1 und 2. Längerfristig über das [Stadtportal](https://www.shisetsu.city.yokohama.lg.jp/user/Home). |
+| [Higashiyamada · 東山田スポーツ会館](https://www.tsuzuki-koryu.org/higashiyamatasp/) | Aushänge und telefonische Auskunft |
+| [Okuma · 大熊スポーツ会館](https://www.tsuzuki-koryu.org/okumasp/) | Aushänge und Auskunft beim Betreiber |
+| [Yokohama International Pool · 横浜国際プール](https://yokohama-sport.jp/waterarena/subarena/) | Drei Badmintonfelder und ein Volleyballfeld in der Sub-Arena. Gruppenbuchung über das [Stadtportal](https://www.shisetsu.city.yokohama.lg.jp/user/Home). |
 
-Unter Linux installiert der Zusatz `--with-deps` bei Playwright bei Bedarf die Systembibliotheken für Chromium. Mit `--venue kitayamata --venue nakamachidai` können einzelne Einrichtungen ausgewählt werden. Der Zeitraum kann auf 1 bis 31 Tage eingestellt werden. Der Standard sind sieben Tage.
+> [!IMPORTANT]
+> **Live-Belegung kann manuelle Prüfung erfordern.** NexRes schließt automatisierte Kalenderabrufe aus. Beim Sportportal konnte der GitHub-Runner die Crawler-Regeln nicht abrufen (HTTP 403). In beiden Fällen verweist der Bericht auf den Betreiber. Eine nicht abrufbare Halle gilt als unbekannt.
 
-Die Berichte enthalten einen direkten Link zum jeweiligen Buchungsportal oder die Telefonnummer der Halle. Der Markdown-Bericht und die JSON-Daten stehen im Verzeichnis `reports/`. Bei Teilfehlern bleiben die erfolgreichen Ergebnisse erhalten, und der Prozess endet mit einem Fehlerstatus. Mit `python -m unittest -v` lassen sich die Tests ausführen.
+Für Volleyball in den vier Bezirkszentren zählt ein Block erst als frei, wenn alle drei Hallendrittel für dieselbe Zeit verfügbar sind. Allgemeine Einzelspielzeiten stehen gesondert im Bericht. Die Buchung selbst erfolgt beim Betreiber.
 
-## GitHub Actions
-
-Der Workflow **Scan Tsuzuki courts** prüft kurzfristige Belegungspläne für heute und morgen zwischen 09:07 und 20:37 JST im Abstand von 30 Minuten. Um 09:19 JST und bei einem manuellen Start prüft er sieben Tage. Am 15. wird die Online-Freigabe für Kitayamata, Nakamachidai und Nakagawa Nishi geprüft, am 16. die Freigabe für Tsuzuki. Die drei Läufe starten jeweils um 10:02, 10:12 und 10:22 Uhr JST und prüfen den übernächsten Monat. GitHub kann geplante Starts verzögern. Der Bericht erscheint in der Workflow-Zusammenfassung. Beide Dateien stehen zusätzlich 14 Tage als Artefakt bereit.
+Grundlage ist das [Einrichtungsverzeichnis des Bezirks](https://www.city.yokohama.lg.jp/tsuzuki/kusei/shiteikanrisha/siteikanri-houkoku.html). [Schulhallen](https://www.city.yokohama.lg.jp/kurashi/kyodo-manabi/shogaigakushu/gakushu/kaiho/koutei.html) haben ein eigenes Vergabesystem. Für [Tsuda](https://cgi.city.yokohama.lg.jp/shimin/chikucenter/center.php?d=c10500) ist kein Spielfeld belegt.
 
 ## Vergabe und Lotterie
 
@@ -46,19 +52,39 @@ Der Workflow **Scan Tsuzuki courts** prüft kurzfristige Belegungspläne für he
 | [Okuma](https://www.tsuzuki-koryu.org/okumasp/use_guide/) | Gruppenantrag persönlich bis zum 15. des Vormonats. | Aktuelle Regelung in den Aushängen des Betreibers. |
 | [Yokohama International Pool](https://yokohama-sport.jp/waterarena/subarena/) | Städtisches Portal für Gruppenbuchungen. | Im städtischen Portal prüfen. |
 
-Zeiten in JST. Der Nutzer meldet sich zur Lotterie im Buchungsportal an. Der regelmäßige Crawler verwendet öffentliche Belegungspläne, soweit deren Betreiber automatisierte Abrufe erlauben. NexRes schließt derzeit automatische Kalenderabrufe aus. Das Sportportal lieferte der GitHub-Umgebung für die Crawler-Regeln HTTP 403. Der Bericht zeigt dann den direkten Link zur manuellen Prüfung und veröffentlicht verfügbare Aushänge auf den Betreiberseiten. Ein fehlender automatischer Zugriff ist kein Hinweis auf ausgebuchte Plätze.
+## Scans und Meldungen
 
-## Projektprüfungen
+| Lauf | Abdeckung |
+| --- | --- |
+| Alle 30 Minuten, 09:07–20:37 | Heute und morgen |
+| Täglich 09:19 und manuell | Sieben Tage |
+| Am 15. und 16. jeweils 10:02, 10:12 und 10:22 | Übernächster Monat bei den Bezirkszentren mit Freigabe am jeweiligen Tag |
 
-Der Runner nutzt aktuelle Versionen von GitHub Checkout, Setup Python und Upload Artifact. Ruff prüft Python-Code bei Änderungen auf main. Lokal lassen sich die Prüfungen mit folgenden Befehlen ausführen:
+Der erste erfolgreiche Scan je Halle und Datum setzt den Ausgangspunkt. Neu freigewordene Zeiten erscheinen unter [Court alerts](https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2). Fällt eine Quelle aus, bleibt der letzte bekannte Stand erhalten. Den Markdown-Bericht und die JSON-Datei findest du 14 Tage lang als Artefakt im [jeweiligen Lauf](https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml). Geplante GitHub-Läufe können sich verzögern.
 
-    ruff check .
-    actionlint
-    python -m unittest -v
+## Lokal starten
 
-Die Quellenprüfung respektiert robots.txt. Ein externer Änderungsmonitor würde an denselben Quellengrenzen arbeiten. Konten und Zugangsdaten bleiben im Browser.
+Voraussetzung ist Python 3.10 oder neuer.
 
+```bash
+git clone https://github.com/Somamill/tsuzuki-badminton-crawler.git
+cd tsuzuki-badminton-crawler
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python crawler.py --days 7
+```
 
-## Meldungen bei neuen Freigaben
+Die Ergebnisse liegen in `reports/`. Mit `--venue kitayamata --venue nakamachidai` lässt sich der Scan eingrenzen. `--days` akzeptiert 1 bis 31 Tage. Unter Linux installiert `python -m playwright install --with-deps chromium` bei Bedarf auch die Systembibliotheken.
 
-Der Workflow vergleicht bestätigte Spielzeiten pro Halle und Datum mit dem vorherigen erfolgreichen Abruf dieses Datums. Er nutzt den ersten Abruf als Ausgangspunkt. Erst eine neu freigewordene Zeit löst eine Meldung unter [Court alerts](https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2) aus. Bei Ausfällen bleibt der letzte bekannte Stand erhalten. Allgemeine Einzelspielzeiten und manuell zu prüfende Quellen lösen keine Freiplatzmeldung aus.
+<details>
+<summary>Projektprüfungen</summary>
+
+```bash
+python -m unittest -v
+ruff check .
+actionlint
+```
+
+</details>

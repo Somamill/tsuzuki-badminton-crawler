@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" role="img" aria-labelledby="title desc">
+<title id="title">Netzfreunde Tsuzuki</title><desc id="desc">Badminton und Volleyball in Yokohama</desc>
+<defs><linearGradient id="surface"><stop stop-color="#102c39"/><stop offset="1" stop-color="#123f40"/></linearGradient></defs>
+<rect width="1040" height="320" rx="26" fill="url(#surface)"/>
+<path d="M58 82h55" stroke="#8de8b6" stroke-width="4" stroke-linecap="round"/>
+<g font-family="system-ui, sans-serif">
+<text x="58" y="69" fill="#8de8b6" font-size="15" font-weight="700" letter-spacing="4">YOKOHAMA / TSUZUKI-KU</text>
+<text x="54" y="168" fill="#f8f5eb" font-size="64" font-weight="750">Netzfreunde</text>
+<text x="56" y="235" fill="#8de8b6" font-size="62" font-weight="750">Tsuzuki</text>
+<text x="59" y="275" fill="#d3e5d9" font-size="18" letter-spacing="1">Badminton und Volleyball</text>
+</g>
+<g transform="translate(645 49)" fill="none" stroke="#8de8b6" stroke-width="2">
+<rect width="335" height="222" rx="5" fill="#184847" stroke="#527e68"/>
+<path d="M22 17h291v188H22zM22 38h291m0 146H22M167.5 17v188M106 38v146m123-146v146M22 111h84m123 0h84" opacity=".8"/>
+<path d="M167.5 12v198" stroke="#fbf2d9" stroke-width="3" stroke-dasharray="4 5"/>
+<circle cx="197" cy="85" r="6" fill="#fce8a3" stroke="none"/>
+<path d="M197 85q-64 20-81 56" stroke="#fce8a3" stroke-linecap="round" stroke-dasharray="2 8"/>
+<circle cx="278" cy="155" r="6" fill="#8de8b6" stroke="none"/>
+</g></svg>
