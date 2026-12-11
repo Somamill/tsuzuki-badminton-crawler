@@ -124,8 +124,9 @@ def nexres_slots(rows, date, volleyball):
                     grid[key] = span
             column += colspan
         if row[0][0].startswith("体育室"):
-            courts[row[0][0]] = {grid[(row_index, index)] for index in range(width)
-                                  if (row_index, index) in grid}
+            if any((row_index, index) not in grid for index in range(width)):
+                raise ValueError("Incomplete NexRes gym row")
+            courts[row[0][0]] = {grid[(row_index, index)] for index in range(width)}
     if len(courts) != 3:
         raise ValueError(f"Expected three gym sections, found {len(courts)}")
 

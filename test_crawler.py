@@ -28,6 +28,16 @@ class CourtAvailabilityTests(unittest.TestCase):
         self.assertEqual({x["start"] for x in slots}, {"18:00"})
         self.assertEqual([x["unit"] for x in slots if x["sport"] == "volleyball"], ["体育室全面"])
 
+    def test_truncated_gym_row_does_not_count_as_a_checked_day(self):
+        rows = [
+            [["施設名／開始時間", 1, 1], ["18", 2, 1]],
+            [["体育室A", 1, 1], ["available", 2, 1]],
+            [["体育室B", 1, 1], ["booked", 1, 1]],
+            [["体育室C", 1, 1], ["available", 2, 1]],
+        ]
+        with self.assertRaisesRegex(ValueError, "Incomplete NexRes gym row"):
+            nexres_slots(rows, date(2026, 12, 5), True)
+
     def test_report_overview_distinguishes_unknown_from_zero(self):
         venue = {"name": "Nord", "source": "https://example.org/", "guide": "guide", "phone": "",
                  "coverage": "nexres", "dates_checked": [], "slots": [], "errors": [], "links": [],
