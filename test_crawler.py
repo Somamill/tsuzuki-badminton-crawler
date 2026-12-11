@@ -47,6 +47,30 @@ class CourtAvailabilityTests(unittest.TestCase):
         self.assertIn("[Nord](https://example.org/) | – | 0 | Manuell prüfen", report)
         self.assertIn("[Süd](https://example.org/) | 0 | 1 | Belegungsplan geprüft", report)
 
+    def test_soonest_bookable_block_ignores_open_play_and_unchecked_days(self):
+        day = date(2026, 12, 5)
+        venue = {"name": "Nord", "source": "https://example.org/", "guide": "guide", "phone": "",
+                 "coverage": "nexres", "dates_checked": [day.isoformat()], "errors": [], "links": [],
+                 "source_status": "checked", "slots": [
+                     slot(day, "C", "18:00", "20:00", "available"),
+                     slot(day, "B", "09:00", "11:00", "individual_session"),
+                     slot(day, "C", "10:00", "12:00", "available"),
+                     slot(date(2026, 12, 4), "A", "18:00", "20:00", "available")]}
+        text = markdown({"start_date_jst": "2026-12-05", "checked_at_jst": "2026-12-05",
+                         "days": 2, "venues": [venue]})
+        self.assertIn("05.12.2026 bis 06.12.2026", text)
+        summary = text.split("## Hallen im Überblick")[0]
+        self.assertIn("| Badminton | 2026-12-05 | 10:00 | [Nord]", summary)
+        self.assertNotIn("Volleyball |", summary)
+
+    def test_unrecognized_nexres_mark_is_not_a_verified_observation(self):
+        rows = [[["施設名／開始時間", 1, 1], ["18", 2, 1]],
+                [["体育室A", 1, 1], ["available", 2, 1]],
+                [["体育室B", 1, 1], ["unknown", 2, 1]],
+                [["体育室C", 1, 1], ["booked", 2, 1]]]
+        with self.assertRaisesRegex(ValueError, "Unknown booking status"):
+            nexres_slots(rows, date(2026, 12, 5), True)
+
     def test_lottery_targets_two_months_ahead_across_year_end(self):
         association, district, sports = lottery_windows(date(2026, 12, 5))
         self.assertEqual({entry["target_month"] for entry in (association, district, sports)}, {"2027-02"})

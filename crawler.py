@@ -126,7 +126,10 @@ def nexres_slots(rows, date, volleyball):
         if row[0][0].startswith("体育室"):
             if any((row_index, index) not in grid for index in range(width)):
                 raise ValueError("Incomplete NexRes gym row")
-            courts[row[0][0]] = {grid[(row_index, index)] for index in range(width)}
+            spans = {grid[(row_index, index)] for index in range(width)}
+            if any(state == "unknown" for _, _, state in spans):
+                raise ValueError("Unknown booking status in NexRes gym row")
+            courts[row[0][0]] = spans
     if len(courts) != 3:
         raise ValueError(f"Expected three gym sections, found {len(courts)}")
 
@@ -318,6 +321,28 @@ def markdown(report):
                 "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
     lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
              f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    if report.get("start_date_jst") and report.get("days"):
+        first = date.fromisoformat(report["start_date_jst"])
+        last = first + timedelta(days=report["days"] - 1)
+        lines += [f"Suchzeitraum: {first:%d.%m.%Y} bis {last:%d.%m.%Y}.", ""]
+    upcoming = {}
+    for venue in report["venues"]:
+        for entry in venue["slots"]:
+            if entry["status"] != "available" or entry["date"] not in venue["dates_checked"]:
+                continue
+            when = (entry["date"], entry["start"])
+            sport = entry["sport"]
+            if sport not in upcoming or when < upcoming[sport][0]:
+                upcoming[sport] = (when, venue)
+    if upcoming:
+        lines += ["## Nächste freie Startzeit je Sportart", "",
+                  "| Sportart | Datum | Start (JST) | Halle und Buchung |", "|---|---|---|---|"]
+        for sport in NAMES:
+            if sport in upcoming:
+                (day, start), venue = upcoming[sport]
+                booking = venue.get("booking_url") or venue["source"]
+                lines.append(f"| {NAMES[sport]} | {day} | {start} | [{venue['name']}]({booking}) |")
+        lines.append("")
     lines += ["## Hallen im Überblick", "",
               "| Halle | Freie Angebote | Geprüfte Tage | Belegungsdaten |",
               "|---|---:|---:|---|"]

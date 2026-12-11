@@ -62,6 +62,8 @@ Grundlage ist das [Einrichtungsverzeichnis des Bezirks](https://www.city.yokoham
 
 Der Bericht beginnt mit einer Übersicht je Halle. „Freie Angebote“ zählt buchbare Einträge je Sportart und Hallenteil. Ein Strich bedeutet, dass keine Belegungstage geprüft wurden. Einzelspielzeiten stehen im Detailabschnitt.
 
+Am Anfang des Berichts stehen der Suchzeitraum und die früheste bestätigte Startzeit je Sportart mit dem Link zur Buchung. Wenn mehrere Hallen gleichzeitig frei sind, erscheint eine davon in der Vorschau. Alle geprüften Angebote stehen im Abschnitt der jeweiligen Halle. Einzelspielzeiten bleiben dort gesondert gekennzeichnet. Ein unbekanntes Symbol im NexRes-Hallenplan führt zur Meldung eines unvollständigen Abrufs.
+
 Der erste erfolgreiche Scan je Halle und Datum setzt den Ausgangspunkt. Neu freigewordene Zeiten erscheinen unter [Court alerts](https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2). Fällt eine Quelle aus, bleibt der letzte bekannte Stand erhalten. Den Markdown-Bericht und die JSON-Datei findest du 14 Tage lang als Artefakt im [jeweiligen Lauf](https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml). Geplante GitHub-Läufe können sich verzögern.
 
 ## Lokal starten
