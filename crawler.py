@@ -319,8 +319,8 @@ def lottery_windows(today):
 def markdown(report):
     coverage = {"nexres": "Öffentlicher Belegungsplan", "sports": "Gruppenbelegung für heute und morgen",
                 "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
-    lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
-             f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    lines = ["# Hallenzeiten in Tsuzuki-ku", "",
+             f"Badminton und Volleyball. Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
     if report.get("start_date_jst") and report.get("days"):
         first = date.fromisoformat(report["start_date_jst"])
         last = first + timedelta(days=report["days"] - 1)
@@ -335,13 +335,13 @@ def markdown(report):
             if sport not in upcoming or when < upcoming[sport][0]:
                 upcoming[sport] = (when, venue)
     if upcoming:
-        lines += ["## Nächste freie Startzeit je Sportart", "",
-                  "| Sportart | Datum | Start (JST) | Halle und Buchung |", "|---|---|---|---|"]
+        lines += ["## Nächste freie Startzeiten", ""]
         for sport in NAMES:
             if sport in upcoming:
                 (day, start), venue = upcoming[sport]
                 booking = venue.get("booking_url") or venue["source"]
-                lines.append(f"| {NAMES[sport]} | {day} | {start} | [{venue['name']}]({booking}) |")
+                lines.append(f"- **{NAMES[sport]}** am {day} um {start} Uhr JST "
+                             f"in [{venue['name']}]({booking})")
         lines.append("")
     lines += ["## Hallen im Überblick", "",
               "| Halle | Freie Angebote | Geprüfte Tage | Belegungsdaten |",
@@ -362,12 +362,10 @@ def markdown(report):
                      f"{count} | {checked} | {status} |")
     lines.append("")
     if report.get("lottery_windows"):
-        lines += ["## Lotterieanmeldung in diesem Monat", "",
-                  "| Buchungsportal | Antrag möglich | Nutzungsmonat | Limit |",
-                  "|---|---|---|---|"]
+        lines += ["## Lotterie in diesem Monat", ""]
         for window in report["lottery_windows"]:
-            lines.append(f"| [{window['portal']}]({window['url']}) | {window['opens']}–"
-                         f"{window['closes']} | {window['target_month']} | {window['maximum']} |")
+            lines.append(f"- [{window['portal']}]({window['url']}) für {window['target_month']}"
+                         f" — Antrag vom {window['opens']} bis {window['closes']}. {window['maximum']}.")
         lines.append("")
     for venue in report["venues"]:
         lines += [f"## {venue['name']}", "",

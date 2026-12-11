@@ -60,8 +60,8 @@ class CourtAvailabilityTests(unittest.TestCase):
                          "days": 2, "venues": [venue]})
         self.assertIn("05.12.2026 bis 06.12.2026", text)
         summary = text.split("## Hallen im Überblick")[0]
-        self.assertIn("| Badminton | 2026-12-05 | 10:00 | [Nord]", summary)
-        self.assertNotIn("Volleyball |", summary)
+        self.assertIn("**Badminton** am 2026-12-05 um 10:00 Uhr JST in [Nord]", summary)
+        self.assertNotIn("**Volleyball**", summary)
 
     def test_unrecognized_nexres_mark_is_not_a_verified_observation(self):
         rows = [[["施設名／開始時間", 1, 1], ["18", 2, 1]],
