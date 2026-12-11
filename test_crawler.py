@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from crawler import lottery_windows, nexres_slots, slot, sports_slots
+from crawler import lottery_windows, markdown, nexres_slots, slot, sports_slots
 
 
 class CourtAvailabilityTests(unittest.TestCase):
@@ -27,6 +27,15 @@ class CourtAvailabilityTests(unittest.TestCase):
         _, slots = nexres_slots(rows, date(2026, 12, 4), True)
         self.assertEqual({x["start"] for x in slots}, {"18:00"})
         self.assertEqual([x["unit"] for x in slots if x["sport"] == "volleyball"], ["体育室全面"])
+
+    def test_report_overview_distinguishes_unknown_from_zero(self):
+        venue = {"name": "Nord", "source": "https://example.org/", "guide": "guide", "phone": "",
+                 "coverage": "nexres", "dates_checked": [], "slots": [], "errors": [], "links": [],
+                 "source_status": "manual_check_required"}
+        checked = dict(venue, name="Süd", dates_checked=["2026-12-05"], source_status="checked")
+        report = markdown({"checked_at_jst": "2026-12-05", "venues": [venue, checked]})
+        self.assertIn("[Nord](https://example.org/) | – | 0 | Manuell prüfen", report)
+        self.assertIn("[Süd](https://example.org/) | 0 | 1 | Belegungsplan geprüft", report)
 
     def test_lottery_targets_two_months_ahead_across_year_end(self):
         association, district, sports = lottery_windows(date(2026, 12, 5))

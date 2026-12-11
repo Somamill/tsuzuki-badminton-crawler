@@ -60,6 +60,8 @@ Grundlage ist das [Einrichtungsverzeichnis des Bezirks](https://www.city.yokoham
 | Täglich 09:19 und manuell | Sieben Tage |
 | Am 15. und 16. jeweils 10:02, 10:12 und 10:22 | Übernächster Monat bei den Bezirkszentren mit Freigabe am jeweiligen Tag |
 
+Der Bericht beginnt mit einer Übersicht je Halle. „Freie Angebote“ zählt buchbare Einträge je Sportart und Hallenteil. Ein Strich bedeutet, dass keine Belegungstage geprüft wurden. Einzelspielzeiten stehen im Detailabschnitt.
+
 Der erste erfolgreiche Scan je Halle und Datum setzt den Ausgangspunkt. Neu freigewordene Zeiten erscheinen unter [Court alerts](https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2). Fällt eine Quelle aus, bleibt der letzte bekannte Stand erhalten. Den Markdown-Bericht und die JSON-Datei findest du 14 Tage lang als Artefakt im [jeweiligen Lauf](https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml). Geplante GitHub-Läufe können sich verzögern.
 
 ## Lokal starten

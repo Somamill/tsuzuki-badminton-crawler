@@ -317,6 +317,24 @@ def markdown(report):
                 "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
     lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
              f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    lines += ["## Hallen im Überblick", "",
+              "| Halle | Freie Angebote | Geprüfte Tage | Belegungsdaten |",
+              "|---|---:|---:|---|"]
+    for venue in report["venues"]:
+        checked = len(venue["dates_checked"])
+        available = sum(entry["status"] == "available" for entry in venue["slots"])
+        if venue["errors"]:
+            status = "Abruf unvollständig"
+        elif venue["source_status"] == "manual_check_required":
+            status = "Manuell prüfen"
+        elif checked:
+            status = "Belegungsplan geprüft"
+        else:
+            status = "Auskunft beim Betreiber"
+        count = str(available) if checked else "–"
+        lines.append(f"| [{venue['name']}]({venue.get('booking_url') or venue['source']}) | "
+                     f"{count} | {checked} | {status} |")
+    lines.append("")
     if report.get("lottery_windows"):
         lines += ["## Lotterieanmeldung in diesem Monat", "",
                   "| Buchungsportal | Antrag möglich | Nutzungsmonat | Limit |",
