@@ -124,8 +124,12 @@ def nexres_slots(rows, date, volleyball):
                     grid[key] = span
             column += colspan
         if row[0][0].startswith("体育室"):
-            courts[row[0][0]] = {grid[(row_index, index)] for index in range(width)
-                                  if (row_index, index) in grid}
+            if any((row_index, index) not in grid for index in range(width)):
+                raise ValueError("Incomplete NexRes gym row")
+            spans = {grid[(row_index, index)] for index in range(width)}
+            if any(state == "unknown" for _, _, state in spans):
+                raise ValueError("Unknown booking status in NexRes gym row")
+            courts[row[0][0]] = spans
     if len(courts) != 3:
         raise ValueError(f"Expected three gym sections, found {len(courts)}")
 
@@ -315,15 +319,53 @@ def lottery_windows(today):
 def markdown(report):
     coverage = {"nexres": "Öffentlicher Belegungsplan", "sports": "Gruppenbelegung für heute und morgen",
                 "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
-    lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
-             f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    lines = ["# Hallenzeiten in Tsuzuki-ku", "",
+             f"Badminton und Volleyball. Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    if report.get("start_date_jst") and report.get("days"):
+        first = date.fromisoformat(report["start_date_jst"])
+        last = first + timedelta(days=report["days"] - 1)
+        lines += [f"Suchzeitraum: {first:%d.%m.%Y} bis {last:%d.%m.%Y}.", ""]
+    upcoming = {}
+    for venue in report["venues"]:
+        for entry in venue["slots"]:
+            if entry["status"] != "available" or entry["date"] not in venue["dates_checked"]:
+                continue
+            when = (entry["date"], entry["start"])
+            sport = entry["sport"]
+            if sport not in upcoming or when < upcoming[sport][0]:
+                upcoming[sport] = (when, venue)
+    if upcoming:
+        lines += ["## Nächste freie Startzeiten", ""]
+        for sport in NAMES:
+            if sport in upcoming:
+                (day, start), venue = upcoming[sport]
+                booking = venue.get("booking_url") or venue["source"]
+                lines.append(f"- **{NAMES[sport]}** am {day} um {start} Uhr JST "
+                             f"in [{venue['name']}]({booking})")
+        lines.append("")
+    lines += ["## Hallen im Überblick", "",
+              "| Halle | Freie Angebote | Geprüfte Tage | Belegungsdaten |",
+              "|---|---:|---:|---|"]
+    for venue in report["venues"]:
+        checked = len(venue["dates_checked"])
+        available = sum(entry["status"] == "available" for entry in venue["slots"])
+        if venue["errors"]:
+            status = "Abruf unvollständig"
+        elif venue["source_status"] == "manual_check_required":
+            status = "Manuell prüfen"
+        elif checked:
+            status = "Belegungsplan geprüft"
+        else:
+            status = "Auskunft beim Betreiber"
+        count = str(available) if checked else "–"
+        lines.append(f"| [{venue['name']}]({venue.get('booking_url') or venue['source']}) | "
+                     f"{count} | {checked} | {status} |")
+    lines.append("")
     if report.get("lottery_windows"):
-        lines += ["## Lotterieanmeldung in diesem Monat", "",
-                  "| Buchungsportal | Antrag möglich | Nutzungsmonat | Limit |",
-                  "|---|---|---|---|"]
+        lines += ["## Lotterie in diesem Monat", ""]
         for window in report["lottery_windows"]:
-            lines.append(f"| [{window['portal']}]({window['url']}) | {window['opens']}–"
-                         f"{window['closes']} | {window['target_month']} | {window['maximum']} |")
+            lines.append(f"- [{window['portal']}]({window['url']}) für {window['target_month']}"
+                         f" — Antrag vom {window['opens']} bis {window['closes']}. {window['maximum']}.")
         lines.append("")
     for venue in report["venues"]:
         lines += [f"## {venue['name']}", "",
