@@ -37,6 +37,8 @@ Alle Zeiten sind in **Japan Standard Time (JST)**.
 > [!IMPORTANT]
 > **Live-Belegung kann manuelle Prüfung erfordern.** NexRes schließt automatisierte Kalenderabrufe aus. Beim Sportportal konnte der GitHub-Runner die Crawler-Regeln nicht abrufen (HTTP 403). In beiden Fällen verweist der Bericht auf den Betreiber. Eine nicht abrufbare Halle gilt als unbekannt.
 
+Beim Tsuzuki Sports Center zählt ein Belegungstag nur als geprüft, wenn beide Hallenhälften und die zweite Halle vollständig vorliegen. Unbekannte Buchungssymbole oder widersprüchliche Zeitangaben führen zu einem unvollständigen Abruf statt zu einer falschen Meldung.
+
 Für Volleyball in den vier Bezirkszentren zählt ein Block erst als frei, wenn alle drei Hallendrittel für dieselbe Zeit verfügbar sind. Allgemeine Einzelspielzeiten stehen gesondert im Bericht. Die Buchung selbst erfolgt beim Betreiber.
 
 Grundlage ist das [Einrichtungsverzeichnis des Bezirks](https://www.city.yokohama.lg.jp/tsuzuki/kusei/shiteikanrisha/siteikanri-houkoku.html). [Schulhallen](https://www.city.yokohama.lg.jp/kurashi/kyodo-manabi/shogaigakushu/gakushu/kaiho/koutei.html) haben ein eigenes Vergabesystem. Für [Tsuda](https://cgi.city.yokohama.lg.jp/shimin/chikucenter/center.php?d=c10500) ist kein Spielfeld belegt.
