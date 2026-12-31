@@ -146,42 +146,57 @@ def nexres_slots(rows, date, volleyball):
 
 def sports_slots(items, today, days):
     day = None
-    found = set()
+    court_counts = {}
     results = []
-    half = 0
+    open_marks = {"〇", "○", "◯"}
+    unavailable_marks = {"×", "✕", "✖", "-", "−", "－", "―", "—"}
     for item in items:
         if isinstance(item, str):
             match = re.search(r"(\d{1,2})月(\d{1,2})日", item)
             day = next((date for date in (today + timedelta(days=i) for i in range(min(days, 2)))
                         if match and (date.month, date.day) == tuple(map(int, match.groups()))), None)
-            half = 0
             continue
         if day is None:
             continue
+        times = None
         for row in item:
             if not row:
                 continue
             label = re.sub(r"\s+", "", row[0])
             if label.startswith("第1体育室"):
-                half += 1
-                unit = f"第1体育室（半面 {half}）"
+                counts = court_counts.setdefault(day, [0, 0])
+                counts[0] += 1
+                unit = f"第1体育室（半面 {counts[0]}）"
             elif label == "第2体育室":
+                court_counts.setdefault(day, [0, 0])[1] += 1
                 unit = label
             else:
                 continue
-            times = [tuple(time.zfill(5) for time in re.findall(r"\d{1,2}:\d{2}", cell))
-                     for cell in item[0][1:]]
-            if not times or any(len(pair) != 2 for pair in times):
-                times = SPORT_TIMES
+            if times is None:
+                times = [tuple(time.zfill(5) for time in re.findall(r"\d{1,2}:\d{2}", cell))
+                         for cell in item[0][1:]]
+                if not times or any(len(pair) != 2 for pair in times):
+                    # The published A–F schedule is the fallback for abbreviated headers,
+                    # but explicit times must agree with it before we infer missing ones.
+                    if len(times) != len(SPORT_TIMES) or any(
+                        pair and pair != expected for pair, expected in zip(times, SPORT_TIMES)
+                    ):
+                        raise ValueError("Unverified Sports Center time columns")
+                    times = SPORT_TIMES
             if len(row) != len(times) + 1:
                 raise ValueError("Unexpected Sports Center time columns")
-            found.add(day)
             for (start, end), mark in zip(times, row[1:]):
-                if mark in {"〇", "○", "◯"}:
+                if mark in open_marks:
                     results.extend(slot(day, unit, start, end, "available", sport) for sport in NAMES)
-    if not found:
+                elif mark not in unavailable_marks:
+                    raise ValueError("Unknown Sports Center booking status")
+    if not court_counts:
         raise ValueError("No Sports Center table dated today or tomorrow")
-    return sorted(found), [record for record in results if record]
+    # A missing half must never renumber the remaining rows or wipe the alert baseline.
+    # Only the complete published table (two half courts and the second gym) is an observation.
+    if any(counts != [2, 1] for counts in court_counts.values()):
+        raise ValueError("Incomplete Sports Center gym rows")
+    return sorted(court_counts), [record for record in results if record]
 
 
 def obey_robots(cache, url):
