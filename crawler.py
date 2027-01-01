@@ -356,10 +356,11 @@ def markdown(report):
 
 def future_slots(slots, now):
     today = now.date().isoformat()
-    current_time = now.strftime("%H:%M")
+    # Start times have minute precision, but scans can finish within that minute.
+    current_time = now.strftime("%H:%M:%S.%f")
     return [entry for entry in slots
             if entry["date"] > today or
-            (entry["date"] == today and entry["start"] >= current_time)]
+            (entry["date"] == today and entry["start"] + ":00.000000" >= current_time)]
 
 
 def main():
@@ -382,6 +383,9 @@ def main():
         venues = [scan(browser, venue, start, args.days, robots)
                   for venue in dict.fromkeys(args.venue or VENUES)]
         browser.close()
+    # A multi-venue scan can take minutes or cross midnight. Report and filter
+    # against completion, not the time the browser was launched.
+    now = datetime.now(JST)
     for venue in venues:
         venue["slots"] = future_slots(venue["slots"], now)
     report = {"start_date_jst": start.isoformat(), "checked_at_jst": now.isoformat(timespec="seconds"), "days": args.days, "venues": venues}
