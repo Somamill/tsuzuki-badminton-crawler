@@ -1,7 +1,7 @@
 import unittest
-from datetime import date
+from datetime import date, datetime
 
-from crawler import lottery_windows, nexres_slots, slot, sports_slots
+from crawler import JST, future_slots, lottery_windows, nexres_slots, slot, sports_slots
 
 
 class CourtAvailabilityTests(unittest.TestCase):
@@ -27,6 +27,42 @@ class CourtAvailabilityTests(unittest.TestCase):
         _, slots = nexres_slots(rows, date(2026, 12, 4), True)
         self.assertEqual({x["start"] for x in slots}, {"18:00"})
         self.assertEqual([x["unit"] for x in slots if x["sport"] == "volleyball"], ["体育室全面"])
+
+    def test_started_slot_is_not_available_at_seconds_precision(self):
+        day = date(2026, 12, 5)
+        entries = [slot(day, "A", "18:00", "19:00", "available"),
+                   slot(day, "B", "19:00", "21:00", "available")]
+        self.assertEqual(future_slots(entries, datetime(2026, 12, 5, 18, 0, 0, tzinfo=JST)), entries)
+        self.assertEqual(future_slots(entries, datetime(2026, 12, 5, 18, 0, 1, tzinfo=JST)), entries[1:])
+        self.assertEqual(future_slots(entries, datetime(2026, 12, 6, 0, 0, tzinfo=JST)), [])
+
+    def test_main_filters_using_completion_time(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock, patch
+        from crawler import main
+
+        day = date(2026, 12, 5)
+        start = datetime(2026, 12, 5, 17, 59, 0, tzinfo=JST)
+        end = datetime(2026, 12, 5, 18, 1, 0, tzinfo=JST)
+        venue = {"venue": "kitayamata", "name": "Synthetic", "coverage": "nexres",
+                 "source": "https://example.invalid", "guide": "", "phone": "",
+                 "source_status": "checked", "dates_checked": [day.isoformat()],
+                 "slots": [slot(day, "A", "18:00", "19:00", "available"),
+                           slot(day, "B", "19:00", "21:00", "available")],
+                 "links": [], "errors": []}
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("sys.argv", ["crawler", "--venue", "kitayamata", "--output", folder]), \
+                patch("crawler.datetime", wraps=datetime) as clock, \
+                patch("playwright.sync_api.sync_playwright") as browser_factory, \
+                patch("crawler.scan", return_value=venue):
+            clock.now.side_effect = [start, end]
+            browser_factory.return_value.__enter__.return_value = Mock()
+            self.assertEqual(main(), 0)
+            report = json.loads((Path(folder) / "availability.json").read_text())
+            self.assertEqual(report["checked_at_jst"], end.isoformat())
+            self.assertEqual([x["start"] for x in report["venues"][0]["slots"]], ["19:00"])
 
     def test_lottery_targets_two_months_ahead_across_year_end(self):
         association, district, sports = lottery_windows(date(2026, 12, 5))
