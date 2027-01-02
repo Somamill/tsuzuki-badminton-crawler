@@ -124,8 +124,12 @@ def nexres_slots(rows, date, volleyball):
                     grid[key] = span
             column += colspan
         if row[0][0].startswith("体育室"):
-            courts[row[0][0]] = {grid[(row_index, index)] for index in range(width)
-                                  if (row_index, index) in grid}
+            if any((row_index, index) not in grid for index in range(width)):
+                raise ValueError("Incomplete NexRes gym row")
+            spans = {grid[(row_index, index)] for index in range(width)}
+            if any(state == "unknown" for _, _, state in spans):
+                raise ValueError("Unknown booking status in NexRes gym row")
+            courts[row[0][0]] = spans
     if len(courts) != 3:
         raise ValueError(f"Expected three gym sections, found {len(courts)}")
 
@@ -146,42 +150,57 @@ def nexres_slots(rows, date, volleyball):
 
 def sports_slots(items, today, days):
     day = None
-    found = set()
+    court_counts = {}
     results = []
-    half = 0
+    open_marks = {"〇", "○", "◯"}
+    unavailable_marks = {"×", "✕", "✖", "-", "−", "－", "―", "—"}
     for item in items:
         if isinstance(item, str):
             match = re.search(r"(\d{1,2})月(\d{1,2})日", item)
             day = next((date for date in (today + timedelta(days=i) for i in range(min(days, 2)))
                         if match and (date.month, date.day) == tuple(map(int, match.groups()))), None)
-            half = 0
             continue
         if day is None:
             continue
+        times = None
         for row in item:
             if not row:
                 continue
             label = re.sub(r"\s+", "", row[0])
             if label.startswith("第1体育室"):
-                half += 1
-                unit = f"第1体育室（半面 {half}）"
+                counts = court_counts.setdefault(day, [0, 0])
+                counts[0] += 1
+                unit = f"第1体育室（半面 {counts[0]}）"
             elif label == "第2体育室":
+                court_counts.setdefault(day, [0, 0])[1] += 1
                 unit = label
             else:
                 continue
-            times = [tuple(time.zfill(5) for time in re.findall(r"\d{1,2}:\d{2}", cell))
-                     for cell in item[0][1:]]
-            if not times or any(len(pair) != 2 for pair in times):
-                times = SPORT_TIMES
+            if times is None:
+                times = [tuple(time.zfill(5) for time in re.findall(r"\d{1,2}:\d{2}", cell))
+                         for cell in item[0][1:]]
+                if not times or any(len(pair) != 2 for pair in times):
+                    # The published A–F schedule is the fallback for abbreviated headers,
+                    # but explicit times must agree with it before we infer missing ones.
+                    if len(times) != len(SPORT_TIMES) or any(
+                        pair and pair != expected for pair, expected in zip(times, SPORT_TIMES)
+                    ):
+                        raise ValueError("Unverified Sports Center time columns")
+                    times = SPORT_TIMES
             if len(row) != len(times) + 1:
                 raise ValueError("Unexpected Sports Center time columns")
-            found.add(day)
             for (start, end), mark in zip(times, row[1:]):
-                if mark in {"〇", "○", "◯"}:
+                if mark in open_marks:
                     results.extend(slot(day, unit, start, end, "available", sport) for sport in NAMES)
-    if not found:
+                elif mark not in unavailable_marks:
+                    raise ValueError("Unknown Sports Center booking status")
+    if not court_counts:
         raise ValueError("No Sports Center table dated today or tomorrow")
-    return sorted(found), [record for record in results if record]
+    # A missing half must never renumber the remaining rows or wipe the alert baseline.
+    # Only the complete published table (two half courts and the second gym) is an observation.
+    if any(counts != [2, 1] for counts in court_counts.values()):
+        raise ValueError("Incomplete Sports Center gym rows")
+    return sorted(court_counts), [record for record in results if record]
 
 
 def obey_robots(cache, url):
@@ -315,15 +334,53 @@ def lottery_windows(today):
 def markdown(report):
     coverage = {"nexres": "Öffentlicher Belegungsplan", "sports": "Gruppenbelegung für heute und morgen",
                 "notices": "Aushänge und telefonische Auskunft", "pool": "Nutzungsregeln und Buchungsportal"}
-    lines = ["# Badminton und Volleyball in Tsuzuki-ku", "",
-             f"Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    lines = ["# Hallenzeiten in Tsuzuki-ku", "",
+             f"Badminton und Volleyball. Abruf {report['checked_at_jst']}. Mo–Fr ab 18:00 Uhr, Sa–So alle Zeiten (JST).", ""]
+    if report.get("start_date_jst") and report.get("days"):
+        first = date.fromisoformat(report["start_date_jst"])
+        last = first + timedelta(days=report["days"] - 1)
+        lines += [f"Suchzeitraum: {first:%d.%m.%Y} bis {last:%d.%m.%Y}.", ""]
+    upcoming = {}
+    for venue in report["venues"]:
+        for entry in venue["slots"]:
+            if entry["status"] != "available" or entry["date"] not in venue["dates_checked"]:
+                continue
+            when = (entry["date"], entry["start"])
+            sport = entry["sport"]
+            if sport not in upcoming or when < upcoming[sport][0]:
+                upcoming[sport] = (when, venue)
+    if upcoming:
+        lines += ["## Nächste freie Startzeiten", ""]
+        for sport in NAMES:
+            if sport in upcoming:
+                (day, start), venue = upcoming[sport]
+                booking = venue.get("booking_url") or venue["source"]
+                lines.append(f"- **{NAMES[sport]}** am {day} um {start} Uhr JST "
+                             f"in [{venue['name']}]({booking})")
+        lines.append("")
+    lines += ["## Hallen im Überblick", "",
+              "| Halle | Freie Angebote | Geprüfte Tage | Belegungsdaten |",
+              "|---|---:|---:|---|"]
+    for venue in report["venues"]:
+        checked = len(venue["dates_checked"])
+        available = sum(entry["status"] == "available" for entry in venue["slots"])
+        if venue["errors"]:
+            status = "Abruf unvollständig"
+        elif venue["source_status"] == "manual_check_required":
+            status = "Manuell prüfen"
+        elif checked:
+            status = "Belegungsplan geprüft"
+        else:
+            status = "Auskunft beim Betreiber"
+        count = str(available) if checked else "–"
+        lines.append(f"| [{venue['name']}]({venue.get('booking_url') or venue['source']}) | "
+                     f"{count} | {checked} | {status} |")
+    lines.append("")
     if report.get("lottery_windows"):
-        lines += ["## Lotterieanmeldung in diesem Monat", "",
-                  "| Buchungsportal | Antrag möglich | Nutzungsmonat | Limit |",
-                  "|---|---|---|---|"]
+        lines += ["## Lotterie in diesem Monat", ""]
         for window in report["lottery_windows"]:
-            lines.append(f"| [{window['portal']}]({window['url']}) | {window['opens']}–"
-                         f"{window['closes']} | {window['target_month']} | {window['maximum']} |")
+            lines.append(f"- [{window['portal']}]({window['url']}) für {window['target_month']}"
+                         f" — Antrag vom {window['opens']} bis {window['closes']}. {window['maximum']}.")
         lines.append("")
     for venue in report["venues"]:
         lines += [f"## {venue['name']}", "",
@@ -356,10 +413,11 @@ def markdown(report):
 
 def future_slots(slots, now):
     today = now.date().isoformat()
-    current_time = now.strftime("%H:%M")
+    # Start times have minute precision, but scans can finish within that minute.
+    current_time = now.strftime("%H:%M:%S.%f")
     return [entry for entry in slots
             if entry["date"] > today or
-            (entry["date"] == today and entry["start"] >= current_time)]
+            (entry["date"] == today and entry["start"] + ":00.000000" >= current_time)]
 
 
 def main():
@@ -382,6 +440,9 @@ def main():
         venues = [scan(browser, venue, start, args.days, robots)
                   for venue in dict.fromkeys(args.venue or VENUES)]
         browser.close()
+    # A multi-venue scan can take minutes or cross midnight. Report and filter
+    # against completion, not the time the browser was launched.
+    now = datetime.now(JST)
     for venue in venues:
         venue["slots"] = future_slots(venue["slots"], now)
     report = {"start_date_jst": start.isoformat(), "checked_at_jst": now.isoformat(timespec="seconds"), "days": args.days, "venues": venues}

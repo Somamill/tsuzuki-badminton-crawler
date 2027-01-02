@@ -37,6 +37,8 @@ Alle Zeiten sind in **Japan Standard Time (JST)**.
 > [!IMPORTANT]
 > **Live-Belegung kann manuelle Prüfung erfordern.** NexRes schließt automatisierte Kalenderabrufe aus. Beim Sportportal konnte der GitHub-Runner die Crawler-Regeln nicht abrufen (HTTP 403). In beiden Fällen verweist der Bericht auf den Betreiber. Eine nicht abrufbare Halle gilt als unbekannt.
 
+Beim Tsuzuki Sports Center zählt ein Belegungstag nur als geprüft, wenn beide Hallenhälften und die zweite Halle vollständig vorliegen. Unbekannte Buchungssymbole oder widersprüchliche Zeitangaben führen zu einem unvollständigen Abruf statt zu einer falschen Meldung.
+
 Für Volleyball in den vier Bezirkszentren zählt ein Block erst als frei, wenn alle drei Hallendrittel für dieselbe Zeit verfügbar sind. Allgemeine Einzelspielzeiten stehen gesondert im Bericht. Die Buchung selbst erfolgt beim Betreiber.
 
 Grundlage ist das [Einrichtungsverzeichnis des Bezirks](https://www.city.yokohama.lg.jp/tsuzuki/kusei/shiteikanrisha/siteikanri-houkoku.html). [Schulhallen](https://www.city.yokohama.lg.jp/kurashi/kyodo-manabi/shogaigakushu/gakushu/kaiho/koutei.html) haben ein eigenes Vergabesystem. Für [Tsuda](https://cgi.city.yokohama.lg.jp/shimin/chikucenter/center.php?d=c10500) ist kein Spielfeld belegt.
@@ -59,6 +61,10 @@ Grundlage ist das [Einrichtungsverzeichnis des Bezirks](https://www.city.yokoham
 | Alle 30 Minuten, 09:07–20:37 | Heute und morgen |
 | Täglich 09:19 und manuell | Sieben Tage |
 | Am 15. und 16. jeweils 10:02, 10:12 und 10:22 | Übernächster Monat bei den Bezirkszentren mit Freigabe am jeweiligen Tag |
+
+Der Bericht beginnt mit einer Übersicht je Halle. „Freie Angebote“ zählt buchbare Einträge je Sportart und Hallenteil. Ein Strich bedeutet, dass keine Belegungstage geprüft wurden. Einzelspielzeiten stehen im Detailabschnitt.
+
+Am Anfang des Berichts stehen der Suchzeitraum und die früheste bestätigte Startzeit je Sportart mit dem Link zur Buchung. Wenn mehrere Hallen gleichzeitig frei sind, erscheint eine davon in der Vorschau. Alle geprüften Angebote stehen im Abschnitt der jeweiligen Halle. Einzelspielzeiten bleiben dort gesondert gekennzeichnet. Ein unbekanntes Symbol im NexRes-Hallenplan führt zur Meldung eines unvollständigen Abrufs.
 
 Der erste erfolgreiche Scan je Halle und Datum setzt den Ausgangspunkt. Neu freigewordene Zeiten erscheinen unter [Court alerts](https://github.com/Somamill/tsuzuki-badminton-crawler/issues/2). Fällt eine Quelle aus, bleibt der letzte bekannte Stand erhalten. Den Markdown-Bericht und die JSON-Datei findest du 14 Tage lang als Artefakt im [jeweiligen Lauf](https://github.com/Somamill/tsuzuki-badminton-crawler/actions/workflows/scan.yml). Geplante GitHub-Läufe können sich verzögern.
 

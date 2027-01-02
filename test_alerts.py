@@ -36,3 +36,13 @@ class AvailabilityChangeTests(unittest.TestCase):
         report = {"checked_at_jst": "2026-12-05T09:07:00+09:00", "venues": [venue]}
         _, openings = update_state(report, {"tsuzuki": {"2026-12-05": []}})
         self.assertFalse(openings)
+
+    def test_partial_multiday_scan_preserves_unchecked_history(self):
+        days = ["2026-12-05", "2026-12-06", "2026-12-07"]
+        entries = [{"date": day, "start": "18:00", "end": "21:00",
+                    "unit": "A", "sport": "badminton", "status": "available"} for day in days]
+        venue = {"venue": "test", "dates_checked": days[:2], "slots": entries + entries}
+        previous = {"test": {days[0]: [], days[1]: [], days[2]: [["previous"]]}}
+        state, openings = update_state({"checked_at_jst": days[0], "venues": [venue]}, previous)
+        self.assertEqual(openings, [(venue, entries[0]), (venue, entries[1])])
+        self.assertEqual(state["test"][days[2]], [["previous"]])

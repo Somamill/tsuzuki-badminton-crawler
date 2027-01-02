@@ -17,12 +17,13 @@ def update_state(report, previous):
         if not venue["dates_checked"]:
             continue
         calendar = state.setdefault(venue["venue"], {})
-        for day in venue["dates_checked"]:
-            slots = {
-                tuple(entry[field] for field in FIELDS): entry
-                for entry in venue["slots"]
-                if entry["date"] == day and entry["status"] == "available"
-            }
+        by_day = {day: {} for day in venue["dates_checked"]}
+        for entry in venue["slots"]:
+            day = entry["date"]
+            if day in by_day and entry["status"] == "available":
+                key = tuple(entry[field] for field in FIELDS)
+                by_day[day][key] = entry
+        for day, slots in by_day.items():
             if day in calendar:
                 old_slots = {tuple(entry) for entry in calendar[day]}
                 for key in sorted(slots.keys() - old_slots):
