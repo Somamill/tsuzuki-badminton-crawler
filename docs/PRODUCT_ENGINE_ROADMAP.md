@@ -27,3 +27,7 @@ Only if actual group needs it: explicit invite-only availability poll (yes/no/ma
 - [Playtomic community matches](https://playerhelp.playtomic.com/hc/en-gb/articles/19831629310481-Community-Match-Play-on-Any-Court-Anywhere) separate organizer bookings from social event setup.
 - [Spond availability requests](https://www.spond.com/en-us/availability-requests/) and [TeamSnap attendance](https://helpme.teamsnap.com/article/660-track-event-availability): optional group planning before commitment. Existing free tools compete strongly; no implied monetization.
 - [LaBOLA public Japanese event example](https://community.labola.jp/event/show/9000000000168222): event card can communicate skill, equipment, fee, venue and capacity; link instead of scraping where permission is absent.
+
+## Competitor walkthrough and community evidence
+
+See [competitor field notes](COMPETITOR_FIELD_NOTES.md) for documented workflows, video evidence limits, community anecdotes and original acceptance tests.
