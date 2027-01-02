@@ -88,3 +88,7 @@ actionlint
 ```
 
 </details>
+
+## Optionale Kalenderdatei (keine Buchung)
+
+`python calendar_export.py reports/availability.json reports/court-options.ics` exportiert ausschließlich beobachtete, noch nicht begonnene freie Hallenblöcke aus einem frischen JSON-Bericht (standardmäßig maximal 120 Minuten alt). Fehlerhafte, nicht überprüfte, manuelle und Einzelspiel-Zeiten bleiben ausgeschlossen. Beide Sportarten für denselben Hallenblock werden in einem Eintrag zusammengefasst. Die Datei ist eine lokale, unverbindliche Momentaufnahme (`TENTATIVE`, transparent; stabile UID), keine Reservierung, kein abonnierter Kalender und keine automatische Kalenderänderung. Importiere sie bewusst in einen separaten Options-Kalender und prüfe vor einer Buchung die Betreiberseite. Bei einem neuen Export ersetzt du die frühere Momentaufnahme; das Skript löscht keine alten Einträge in einem Kalenderkonto. Mit `--max-age-minutes` kannst du die zulässige Aktualität innerhalb eines Tages wählen. Tests: `python -m unittest -v test_calendar_export`.
