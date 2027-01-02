@@ -54,3 +54,7 @@ Read [ANDROID_PRODUCT_ROADMAP.md](ANDROID_PRODUCT_ROADMAP.md) for exact existing
 ## Tested implementation receipt — 2027-01-02 23:18 JST
 
 **TSZ-05 / TSZ-AND-02:** [Draft code PR #7](https://github.com/Somamill/tsuzuki-badminton-crawler/pull/7), exact source ad11a89ae79c830c1abf09d80f1577ab72eb3d42 (main baseline 1f3190bd). Introduces local, tentative iCalendar snapshot from fresh confirmed availability, UTC conversion, stable court UID across sport alternatives, future-only, manual/partial errors excluded, RFC-style UTF-8 escaping/folding, atomic file write. 10 new fixture tests; all 16 existing+new host tests passed normal and optimized Python, py_compile passed. No booking, live portal read, calendar account write, CI change or native import. Remaining: explicit owner-controlled calendar import/withdrawal lifecycle and integration with complete verified observations; never treat tentative options as confirmed bookings. Existing separate #3–5 scan fixes remain unaffected.
+
+## Second video evidence pass
+
+[Video research pass 2](VIDEO_RESEARCH_PASS_2.md): actual club-published embedded Playtomic video frames 0:12/0:33/0:44/1:11, plus independent author-published booking instructions and separately identified blocked Courtsite video. Concrete record-kind/preference/observed vs tentative workflow and calendar acceptance extensions; existing IDs unchanged. No new booking authority, code or release.
